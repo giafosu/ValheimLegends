@@ -51,6 +51,9 @@ namespace ValheimLegends
                 UnityEngine.Object.Instantiate(ZNetScene.instance.GetPrefab("fx_VL_FlameBurst"), player.transform.position, Quaternion.identity);
 
 
+                int infernoTicks = Mathf.Max(1, Mathf.RoundToInt(VL_GlobalConfigs.GetFloat("vl_svr_mageInfernoDuration", 1f) / VL_GlobalConfigs.GetFloat("vl_svr_mageInfernoTickInterval", 1f)));
+                for (int i = 0; i < infernoTicks; i++)
+                {
                 List<Character> allCharacters = Character.GetAllCharacters();
                 foreach (Character ch in allCharacters)
                 {
@@ -58,13 +61,14 @@ namespace ValheimLegends
                     {
                         Vector3 direction = (ch.transform.position - player.transform.position);
                         HitData hitData = new HitData();
-                        hitData.m_damage.m_fire = UnityEngine.Random.Range(5 + (2.75f * sLevel), 10 + (3.5f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_mageInferno;
+                        hitData.m_damage.m_fire = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_mageInfernoTickDamage", 5f) + (2.75f * sLevel), 10 + (3.5f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_mageInferno;
                         hitData.m_pushForce = 0f;
                         hitData.m_point = ch.GetEyePoint();
                         hitData.m_dir = direction;
                         hitData.m_skill = ValheimLegends.EvocationSkill;
                         ch.Damage(hitData);
                     }
+                }
                 }
 
                 GameCamera.instance.AddShake(player.transform.position, 15f, 2f, false);
@@ -79,6 +83,9 @@ namespace ValheimLegends
 
                 Vector3 vector = player.GetEyePoint() + player.GetLookDir() * .2f + player.transform.up * .1f + player.transform.right * .28f;
                 GameObject prefab = ZNetScene.instance.GetPrefab("VL_FrostDagger");
+                int frostDaggerCount = Mathf.Max(1, Mathf.RoundToInt(VL_GlobalConfigs.GetFloat("vl_svr_mageFrostDaggerProjectileCount", 1f)));
+                for (int i = 0; i < frostDaggerCount; i++)
+                {
                 GameObject GO_IceDagger = UnityEngine.Object.Instantiate(prefab, vector, Quaternion.identity);
                 Projectile P_IceDagger = GO_IceDagger.GetComponent<Projectile>();
                 P_IceDagger.name = "IceDagger";
@@ -91,14 +98,15 @@ namespace ValheimLegends
                 Vector3 position = player.transform.position;
                 Vector3 target = (!Physics.Raycast(vector, player.GetLookDir(), out hitInfo, float.PositiveInfinity, ScriptChar_Layermask) || !(bool)hitInfo.collider) ? (position + player.GetLookDir() * 1000f) : hitInfo.point;
                 HitData hitData = new HitData();
-                hitData.m_damage.m_pierce = UnityEngine.Random.Range(2f + (.25f *sLevel), 5f + (.75f * sLevel)) * VL_GlobalConfigs.c_mageFrostDagger * VL_GlobalConfigs.g_DamageModifer;
-                hitData.m_damage.m_frost = UnityEngine.Random.Range((.5f * sLevel), 2f + (1f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_mageFrostDagger;
+                hitData.m_damage.m_pierce = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_mageFrostDaggerBaseDamage", 2f) + (.25f *sLevel), 5f + (.75f * sLevel)) * VL_GlobalConfigs.c_mageFrostDagger * VL_GlobalConfigs.g_DamageModifer;
+                hitData.m_damage.m_frost = UnityEngine.Random.Range((.5f * sLevel), VL_GlobalConfigs.GetFloat("vl_svr_mageFrostDaggerBaseDamage", 2f) + (1f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_mageFrostDagger;
                 hitData.m_skill = ValheimLegends.EvocationSkill;
                 hitData.SetAttacker(player);
                 Vector3 a = Vector3.MoveTowards(GO_IceDagger.transform.position, target, 1f);
                 P_IceDagger.Setup(player, (a - GO_IceDagger.transform.position) * 55f, -1f, hitData, null, null);
                 Traverse.Create(root: P_IceDagger).Field("m_skill").SetValue(ValheimLegends.EvocationSkill);
                 GO_IceDagger = null;
+                }
             }
 
         }
@@ -136,7 +144,7 @@ namespace ValheimLegends
                         meteorCharging = true;
                         meteorChargeAmount = 0;
                         meteorChargeAmountMax = Mathf.RoundToInt(60f * (1f - (sLevel/200f))); // modified by skill
-                        meteorCount = 1;
+                        meteorCount = Mathf.Max(1, Mathf.RoundToInt(VL_GlobalConfigs.GetFloat("vl_svr_mageMeteorCount", 1f)));
 
                         //Apply effects
 
@@ -193,7 +201,7 @@ namespace ValheimLegends
                     P_Meteor.m_ttl = 6f;
                     P_Meteor.m_gravity = 0f;
                     P_Meteor.m_rayRadius = .1f;
-                    P_Meteor.m_aoe = 8f + (.04f * sLevel);     
+                    P_Meteor.m_aoe = VL_GlobalConfigs.GetFloat("vl_svr_mageMeteorAoeRadius", 8f) + (.04f * sLevel);
                     P_Meteor.transform.localRotation = Quaternion.LookRotation(player.GetAimDir(vector));
                     GO_Meteor.transform.localScale = Vector3.zero;
                     RaycastHit hitInfo = default(RaycastHit);
@@ -203,7 +211,7 @@ namespace ValheimLegends
                     target.y += rnd.Next(-8, 8);
                     target.z += rnd.Next(-8, 8);
                     HitData hitData = new HitData();
-                    hitData.m_damage.m_fire = UnityEngine.Random.Range(30 + (.5f * sLevel), 50 + sLevel) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_mageMeteor;
+                    hitData.m_damage.m_fire = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_mageMeteorDamage", 30f) + (.5f * sLevel), 50 + sLevel) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_mageMeteor;
                     hitData.m_damage.m_blunt = UnityEngine.Random.Range(15 + (.25f * sLevel), 30 + (.5f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_mageMeteor;
                     hitData.m_pushForce = 10f;
                     hitData.SetAttacker(player);
@@ -292,7 +300,7 @@ namespace ValheimLegends
                             {
                                 Vector3 direction = (ch.transform.position - player.transform.position);
                                 HitData hitData = new HitData();
-                                hitData.m_damage.m_frost = UnityEngine.Random.Range(10 + (.5f * sLevel), 20 + sLevel) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_mageFrostNova;
+                                hitData.m_damage.m_frost = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_mageFrostNovaBaseDamage", 10f) + (.5f * sLevel), 20 + sLevel) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_mageFrostNova;
                                 hitData.m_pushForce = 20f;
                                 hitData.m_point = ch.GetEyePoint();
                                 hitData.m_dir = direction;
@@ -383,7 +391,7 @@ namespace ValheimLegends
                         P_Fireball.m_ttl = 60f;
                         P_Fireball.m_gravity = 2.5f;
                         P_Fireball.m_rayRadius = .1f;
-                        P_Fireball.m_aoe = 3f + (.03f * sLevel);
+                        P_Fireball.m_aoe = VL_GlobalConfigs.GetFloat("vl_svr_mageFireballAoeRadius", 3f) + (.03f * sLevel);
                         P_Fireball.transform.localRotation = Quaternion.LookRotation(player.GetAimDir(vector));
                         GO_Fireball.transform.localScale = Vector3.zero;
 
@@ -391,8 +399,12 @@ namespace ValheimLegends
                         Vector3 position = player.transform.position;
                         Vector3 target = (!Physics.Raycast(vector, player.GetLookDir(), out hitInfo, float.PositiveInfinity, Script_Layermask) || !(bool)hitInfo.collider) ? (position + player.GetLookDir() * 1000f) : hitInfo.point;
                         HitData hitData = new HitData();
-                        hitData.m_damage.m_fire = UnityEngine.Random.Range(5f + (1.6f *sLevel), 10f + (1.8f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_mageFireball;
-                        hitData.m_damage.m_blunt = UnityEngine.Random.Range(5f + (.9f *sLevel), 10f + (1.1f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_mageFireball;
+                        hitData.m_damage.m_fire = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_mageFireballBaseDamage", 5f) + (1.6f *sLevel), 10f + (1.8f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_mageFireball;
+                        hitData.m_damage.m_blunt = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_mageFireballBaseDamage", 5f) + (.9f *sLevel), 10f + (1.1f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_mageFireball;
+                        if (UnityEngine.Random.value > VL_GlobalConfigs.GetPercent("vl_svr_mageFireballBurnChance", 1f))
+                        {
+                            hitData.m_statusEffectHash = "".GetStableHashCode();
+                        }
                         hitData.m_pushForce = 2f;
                         hitData.m_skill = ValheimLegends.EvocationSkill;
                         hitData.SetAttacker(player);

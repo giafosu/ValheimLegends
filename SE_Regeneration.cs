@@ -29,7 +29,7 @@ namespace ValheimLegends
             m_tooltip = $"Regenerating {m_HealAmount} hp every second";
             m_name = "Regeneration";
             m_activationAnimation = "vfx_Potion_health_medium";
-            m_ttl = m_baseTTL;
+            m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_druidRegenerationDuration", m_baseTTL);
             doOnce = true;
         }
 
@@ -40,7 +40,8 @@ namespace ValheimLegends
             {
                 doOnce = false;
                 //ZLog.Log("setting up regeneration, average skill is " +);
-                m_HealAmount = (2f + (.25f * (m_character.GetSkills().GetTotalSkill() / m_character.GetSkills().GetSkillList().Count))) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_druidRegen;
+                m_HealAmount = (VL_GlobalConfigs.GetFloat("vl_svr_druidRegenerationHealPerTick", 2f) + (.25f * (m_character.GetSkills().GetTotalSkill() / m_character.GetSkills().GetSkillList().Count))) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_druidRegen;
+                m_damageInterval = VL_GlobalConfigs.GetFloat("vl_svr_druidRegenerationTickInterval", m_damageInterval);
             }
             m_timer -= dt;
             if (m_timer <= 0f)

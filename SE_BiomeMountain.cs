@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -37,7 +37,7 @@ namespace ValheimLegends
                 doOnce = false;
                 //ZLog.Log("setting up shell, level is " + m_character.GetLevel());
                 float sLevel = m_character.GetSkills().GetTotalSkill() / (float)m_character.GetSkills().GetSkillList().Count;
-                m_ttl = m_baseTTL + (3f * sLevel);
+                m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_enchanterBiomeBuffDuration", m_baseTTL) + (3f * sLevel);
                 staminaRegen = (5f + (.075f * sLevel));
                 resistModifier = .8f - (.002f * sLevel);
             }

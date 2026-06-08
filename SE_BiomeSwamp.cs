@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -38,7 +38,7 @@ namespace ValheimLegends
             {
                 doOnce = false;
                 float sLevel = m_character.GetSkills().GetTotalSkill() / (float)m_character.GetSkills().GetSkillList().Count;
-                m_ttl = m_baseTTL + (3f * sLevel);
+                m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_enchanterBiomeBuffDuration", m_baseTTL) + (3f * sLevel);
                 resistModifier = .8f - (.002f * sLevel);
             }
             if(doLight)
@@ -47,7 +47,7 @@ namespace ValheimLegends
                 m_character.gameObject.AddComponent<Light>();
                 m_character.GetComponent<Light>().range = 30;
                 m_character.GetComponent<Light>().color = new Color(233, 240, 226);
-                m_character.GetComponent<Light>().intensity = .0035f;
+                m_character.GetComponent<Light>().intensity = .0035f * VL_GlobalConfigs.GetFloat("vl_svr_enchanterBiomeLightAmount", 1f);
                 m_character.GetComponent<Light>().enabled = true;
                 biomeLight = m_character.GetComponent<Light>();
             }

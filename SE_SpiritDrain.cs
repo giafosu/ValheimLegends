@@ -24,7 +24,7 @@ namespace ValheimLegends
             m_icon = AbilityIcon;
             m_tooltip = "Spirit Drain";
             m_name = "Spirit Drain";
-            m_ttl = m_baseTTL;            
+            m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_shamanSpiritDrainDuration", m_baseTTL);
         }
 
         public override void UpdateStatusEffect(float dt)
@@ -33,9 +33,10 @@ namespace ValheimLegends
             m_timer -= dt;
             if (m_timer <= 0f)
             {
+                m_damageInterval = VL_GlobalConfigs.GetFloat("vl_svr_shamanSpiritDrainTickInterval", m_damageInterval);
                 m_timer = m_damageInterval;
                 HitData hitData = new HitData();
-                hitData.m_damage.m_spirit = UnityEngine.Random.Range(2, 4) * damageModifier * VL_GlobalConfigs.g_DamageModifer;
+                hitData.m_damage.m_spirit = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_shamanSpiritDrainBaseDamage", 2f), 4f) * damageModifier * VL_GlobalConfigs.g_DamageModifer;
                 hitData.m_point = m_character.GetEyePoint();
                 m_character.ApplyDamage(hitData, true, true, HitData.DamageModifier.Normal);
                 UnityEngine.Object.Instantiate(ZNetScene.instance.GetPrefab("vfx_wraith_hit"), m_character.GetCenterPoint(), Quaternion.identity);

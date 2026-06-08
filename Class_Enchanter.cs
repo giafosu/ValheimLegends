@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -61,7 +61,7 @@ namespace ValheimLegends
                 P_Charm.name = "VL_Charm";
                 P_Charm.m_respawnItemOnHit = false;
                 P_Charm.m_spawnOnHit = null;
-                P_Charm.m_ttl = 30f * VL_GlobalConfigs.c_enchanterCharm;
+                P_Charm.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_enchanterCharmDuration", 30f) * VL_GlobalConfigs.c_enchanterCharm;
                 P_Charm.m_gravity = 0f;
                 P_Charm.m_rayRadius = .01f;
                 P_Charm.m_aoe = 1f + (.01f * sLevel);
@@ -88,14 +88,14 @@ namespace ValheimLegends
                     Vector3 center = player.GetEyePoint() + player.GetLookDir() * 4f;
                     List<Character> allCharacters = new List<Character>();
                     allCharacters.Clear();
-                    Character.GetCharactersInRange(center, 4f, allCharacters);
+                    Character.GetCharactersInRange(center, VL_GlobalConfigs.GetFloat("vl_svr_enchanterBiomeShockAoeSize", 4f), allCharacters);
                     foreach (Character ch in allCharacters)
                     {
                         if (BaseAI.IsEnemy(player, ch) && VL_Utility.LOS_IsValid(ch, center, center))
                         {
                             Vector3 direction = (ch.transform.position - player.transform.position);
                             HitData hitData = new HitData();
-                            hitData.m_damage.m_lightning = (15 + sLevel) + se_shock.m_ttl * UnityEngine.Random.Range(.03f, .06f) * (1f + .1f * sLevel) * VL_GlobalConfigs.c_enchanterBiomeShock;
+                            hitData.m_damage.m_lightning = (VL_GlobalConfigs.GetFloat("vl_svr_enchanterBiomeShockDamage", 15f) + sLevel) + se_shock.m_ttl * UnityEngine.Random.Range(.03f, .06f) * (1f + .1f * sLevel) * VL_GlobalConfigs.c_enchanterBiomeShock;
                             hitData.m_pushForce = 0f;
                             hitData.m_point = ch.GetEyePoint();
                             hitData.m_dir = direction;
@@ -219,7 +219,7 @@ namespace ValheimLegends
                     foreach (Character p in allCharacters)
                     {
                         SE_BiomeMeadows SE_BiomeMeadows = (SE_BiomeMeadows)ScriptableObject.CreateInstance(typeof(SE_BiomeMeadows));
-                        SE_BiomeMeadows.m_ttl = SE_BiomeMeadows.m_baseTTL + bonusModifiers;
+                        SE_BiomeMeadows.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_enchanterBiomeBuffDuration", SE_BiomeMeadows.m_baseTTL) + bonusModifiers;
                         SE_BiomeMeadows.regenBonus = (1f + (.1f * sLevel)) * VL_GlobalConfigs.g_DamageModifer;
                         SE_BiomeMeadows.doOnce = false;
                         if (!BaseAI.IsEnemy(p, player))
@@ -246,7 +246,7 @@ namespace ValheimLegends
                     foreach (Character p in allCharacters)
                     {
                         SE_BiomeBlackForest SE_BiomeBlackForest = (SE_BiomeBlackForest)ScriptableObject.CreateInstance(typeof(SE_BiomeBlackForest));
-                        SE_BiomeBlackForest.m_ttl = SE_BiomeBlackForest.m_baseTTL + bonusModifiers;
+                        SE_BiomeBlackForest.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_enchanterBiomeBuffDuration", SE_BiomeBlackForest.m_baseTTL) + bonusModifiers;
                         SE_BiomeBlackForest.carryModifier = (50f + sLevel);
                         SE_BiomeBlackForest.doOnce = false;
                         if (!BaseAI.IsEnemy(p, player))
@@ -273,7 +273,7 @@ namespace ValheimLegends
                     foreach (Character p in allCharacters)
                     {
                         SE_BiomeSwamp SE_BiomeSwamp = (SE_BiomeSwamp)ScriptableObject.CreateInstance(typeof(SE_BiomeSwamp));
-                        SE_BiomeSwamp.m_ttl = SE_BiomeSwamp.m_baseTTL + bonusModifiers;
+                        SE_BiomeSwamp.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_enchanterBiomeBuffDuration", SE_BiomeSwamp.m_baseTTL) + bonusModifiers;
                         SE_BiomeSwamp.resistModifier = .8f - (.002f * sLevel);
                         SE_BiomeSwamp.doOnce = false;
                         if (!BaseAI.IsEnemy(p, player))
@@ -300,7 +300,7 @@ namespace ValheimLegends
                     foreach (Character p in allCharacters)
                     {
                         SE_BiomeMountain SE_BiomeMountain = (SE_BiomeMountain)ScriptableObject.CreateInstance(typeof(SE_BiomeMountain));
-                        SE_BiomeMountain.m_ttl = SE_BiomeMountain.m_baseTTL + bonusModifiers;
+                        SE_BiomeMountain.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_enchanterBiomeBuffDuration", SE_BiomeMountain.m_baseTTL) + bonusModifiers;
                         SE_BiomeMountain.resistModifier = (1f + (.1f * sLevel));
                         SE_BiomeMountain.staminaRegen = 5f + (.075f * sLevel);
                         SE_BiomeMountain.doOnce = false;
@@ -328,7 +328,7 @@ namespace ValheimLegends
                     foreach (Character p in allCharacters)
                     {
                         SE_BiomePlains SE_BiomePlains = (SE_BiomePlains)ScriptableObject.CreateInstance(typeof(SE_BiomePlains));
-                        SE_BiomePlains.m_ttl = SE_BiomePlains.m_baseTTL + bonusModifiers;
+                        SE_BiomePlains.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_enchanterBiomeBuffDuration", SE_BiomePlains.m_baseTTL) + bonusModifiers;
                         //SE_BiomePlains.regenBonus = (1f + (.1f * sLevel)) * ValheimLegends.vl_mce_abilityDamageMultiplier.Value;
                         SE_BiomePlains.doOnce = false;
                         if (!BaseAI.IsEnemy(p, player))
@@ -355,7 +355,7 @@ namespace ValheimLegends
                     foreach (Character p in allCharacters)
                     {
                         SE_BiomeOcean SE_BiomeOcean = (SE_BiomeOcean)ScriptableObject.CreateInstance(typeof(SE_BiomeOcean));
-                        SE_BiomeOcean.m_ttl = SE_BiomeOcean.m_baseTTL + bonusModifiers;
+                        SE_BiomeOcean.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_enchanterBiomeBuffDuration", SE_BiomeOcean.m_baseTTL) + bonusModifiers;
                         //SE_BiomeOcean.regenBonus = (1f + (.1f * sLevel)) * ValheimLegends.vl_mce_abilityDamageMultiplier.Value;
                         SE_BiomeOcean.doOnce = false;
                         if (!BaseAI.IsEnemy(p, player))
@@ -382,7 +382,7 @@ namespace ValheimLegends
                     foreach (Character p in allCharacters)
                     {
                         SE_BiomeMist SE_BiomeMist = (SE_BiomeMist)ScriptableObject.CreateInstance(typeof(SE_BiomeMist));
-                        SE_BiomeMist.m_ttl = SE_BiomeMist.m_baseTTL + bonusModifiers;
+                        SE_BiomeMist.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_enchanterBiomeBuffDuration", SE_BiomeMist.m_baseTTL) + bonusModifiers;
                         //SE_BiomeMist.regenBonus = (1f + (.1f * sLevel)) * ValheimLegends.vl_mce_abilityDamageMultiplier.Value;
                         SE_BiomeMist.doOnce = false;
                         if (!BaseAI.IsEnemy(p, player))
@@ -409,7 +409,7 @@ namespace ValheimLegends
                     foreach (Character p in allCharacters)
                     {
                         SE_BiomeAsh SE_BiomeAsh = (SE_BiomeAsh)ScriptableObject.CreateInstance(typeof(SE_BiomeAsh));
-                        SE_BiomeAsh.m_ttl = SE_BiomeAsh.m_baseTTL + bonusModifiers;
+                        SE_BiomeAsh.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_enchanterBiomeBuffDuration", SE_BiomeAsh.m_baseTTL) + bonusModifiers;
                         //SE_BiomeAsh.regenBonus = (1f + (.1f * sLevel)) * ValheimLegends.vl_mce_abilityDamageMultiplier.Value;
                         SE_BiomeAsh.doOnce = false;
                         if (!BaseAI.IsEnemy(p, player))
@@ -522,15 +522,15 @@ namespace ValheimLegends
                         }
 
                         SE_Weaken se_weaken = (SE_Weaken)ScriptableObject.CreateInstance(typeof(SE_Weaken));
-                        se_weaken.m_ttl = SE_Weaken.m_baseTTL;
-                        se_weaken.damageReduction = (.15f + (.0015f * sLevel)) * VL_GlobalConfigs.c_enchanterWeaken;
-                        se_weaken.speedReduction = .8f - (.001f * sLevel);
+                        se_weaken.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_enchanterWeakenDuration", SE_Weaken.m_baseTTL);
+                        se_weaken.damageReduction = (VL_GlobalConfigs.GetFloat("vl_svr_enchanterWeakenDamageReduction", .15f) + (.0015f * sLevel)) * VL_GlobalConfigs.c_enchanterWeaken;
+                        se_weaken.speedReduction = VL_GlobalConfigs.GetFloat("vl_svr_enchanterWeakenSpeedReduction", .8f) - (.001f * sLevel);
                         se_weaken.staminaDrain = (.1f + (.001f * sLevel)) * VL_GlobalConfigs.c_enchanterWeaken;
 
                         List<Character> allCharacters = Character.GetAllCharacters();
                         foreach (Character ch in allCharacters)
                         {
-                            if ((BaseAI.IsEnemy(player, ch) && (ch.transform.position - target).magnitude <= 5f + (.01f * sLevel)))
+                            if ((BaseAI.IsEnemy(player, ch) && (ch.transform.position - target).magnitude <= VL_GlobalConfigs.GetFloat("vl_svr_enchanterWeakenAoeRadius", 5f) + (.01f * sLevel)))
                             {
                                 if (ch.IsPlayer())
                                 {

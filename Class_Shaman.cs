@@ -50,7 +50,7 @@ namespace ValheimLegends
                         if (flag)
                         {
                             //isWaterWalking = true;
-                            player.UseStamina(.3f * VL_GlobalConfigs.c_shamanBonusWaterGlideCost);
+                            player.UseStamina(VL_GlobalConfigs.GetFloat("vl_svr_shamanWaterGlideStaminaCost", .3f) * VL_GlobalConfigs.c_shamanBonusWaterGlideCost);
                             VL_Utility.RotatePlayerToTarget(player);
                             ((ZSyncAnimation)typeof(Player).GetField("m_zanim", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Player.m_localPlayer)).StopAllCoroutines();
                             RaycastHit hitInfo = default(RaycastHit);
@@ -107,7 +107,7 @@ namespace ValheimLegends
 
                         //Lingering effects
                         SE_SpiritDrain se_spiritdrain = (SE_SpiritDrain)ScriptableObject.CreateInstance(typeof(SE_SpiritDrain));
-                        se_spiritdrain.m_ttl = SE_SpiritDrain.m_baseTTL;
+                        se_spiritdrain.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_shamanSpiritDrainDuration", SE_SpiritDrain.m_baseTTL);
                         se_spiritdrain.damageModifier = 1f + (.1f * sLevel);
 
                         //Apply effects
@@ -118,8 +118,8 @@ namespace ValheimLegends
                             {
                                 Vector3 direction = (ch.transform.position - player.transform.position);
                                 HitData hitData = new HitData();
-                                hitData.m_damage.m_spirit = UnityEngine.Random.Range(6f + (.4f * sLevel), 12f + (.6f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_shamanSpiritShock;
-                                hitData.m_damage.m_lightning = UnityEngine.Random.Range(6f + (.4f * sLevel), 12f + (.6f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_shamanSpiritShock;
+                                hitData.m_damage.m_spirit = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_shamanSpiritShockBaseDamage", 6f) + (.4f * sLevel), 12f + (.6f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_shamanSpiritShock;
+                                hitData.m_damage.m_lightning = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_shamanSpiritShockBaseLightningDamage", 6f) + (.4f * sLevel), 12f + (.6f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_shamanSpiritShock;
                                 hitData.m_pushForce = 25f + (.1f * sLevel);
                                 hitData.m_point = ch.GetEyePoint();
                                 hitData.m_dir = direction;
@@ -175,7 +175,7 @@ namespace ValheimLegends
                         foreach (Character p in allCharacters)
                         {
                             SE_Shell se_shell = (SE_Shell)ScriptableObject.CreateInstance(typeof(SE_Shell));
-                            se_shell.m_ttl = SE_Shell.m_baseTTL + (.3f * sLevel);
+                            se_shell.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_shamanShellDuration", SE_Shell.m_baseTTL) + (.3f * sLevel);
                             se_shell.spiritDamageOffset = (shell_spiritdamage_base + (shell_spiritdamage_scaling * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_shamanShell;
                             se_shell.resistModifier = (.6f - (.006f * sLevel)) * VL_GlobalConfigs.c_shamanShell;
                             se_shell.m_icon = ZNetScene.instance.GetPrefab("ShieldSerpentscale").GetComponent<ItemDrop>().m_itemData.GetIcon();
@@ -251,7 +251,7 @@ namespace ValheimLegends
                         List<Character> allCharacters = new List<Character>();
                         Character.GetCharactersInRange(player.transform.position, 30f, allCharacters);
                         SE_Enrage se_enrage = (SE_Enrage)ScriptableObject.CreateInstance(typeof(SE_Enrage));
-                        se_enrage.m_ttl = 16f + (.2f * sLevel);
+                        se_enrage.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_shamanEnrageDuration", 16f) + (.2f * sLevel);
                         se_enrage.staminaModifier = (enrage_staminamodifier_base + (enrage_staminamodifier_scaling * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_shamanEnrage;
                         se_enrage.speedModifier = enrage_speedmodifier_base + (enrage_speedmodifier_scaling * sLevel); 
                         se_enrage.m_icon = ZNetScene.instance.GetPrefab("TrophyGoblinBrute").GetComponent<ItemDrop>().m_itemData.GetIcon();

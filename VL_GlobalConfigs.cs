@@ -11,6 +11,35 @@ namespace ValheimLegends
         public static Dictionary<string, float> ConfigStrings;
         public static Dictionary<string, string> ItemStrings;
 
+        public static float GetFloat(string key, float defaultValue = 1f)
+        {
+            try
+            {
+                return ConfigStrings[key];
+            }
+            catch
+            {
+                return defaultValue;
+            }
+        }
+
+        public static float GetPercent(string key, float defaultValue = 1f)
+        {
+            return GetFloat(key, defaultValue * 100f) / 100f;
+        }
+
+        public static string GetString(string key, string defaultValue = "")
+        {
+            try
+            {
+                return ItemStrings[key];
+            }
+            catch
+            {
+                return defaultValue;
+            }
+        }
+
         public static float g_CooldownModifer
         {
             get
@@ -94,7 +123,7 @@ namespace ValheimLegends
             {
                 try
                 {
-                    return ConfigStrings["vl_svr_berserkerDash.Value"] / 100f;
+                    return ConfigStrings["vl_svr_berserkerDash"] / 100f;
                 }
                 catch
                 {
