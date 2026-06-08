@@ -53,9 +53,10 @@ namespace ValheimLegends
                 GameObject GO_Bomb = UnityEngine.Object.Instantiate(prefab, vector, Quaternion.identity);
                 GameObject GOB_Explosion = ZNetScene.instance.GetPrefab("VL_PoisonBombExplosion");
                 Aoe aoe = GOB_Explosion.gameObject.GetComponentInChildren<Aoe>();
-                aoe.m_damage.m_poison = (10f + (2*sLevel)) * VL_GlobalConfigs.c_roguePoisonBomb;
-                aoe.m_ttl = 4f + .1f * sLevel;
+                aoe.m_damage.m_poison = (VL_GlobalConfigs.GetFloat("vl_svr_roguePoisonBombPoisonDamage", 10f) + (2*sLevel)) * VL_GlobalConfigs.c_roguePoisonBomb;
+                aoe.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_roguePoisonBombPoisonDuration", 4f) + .1f * sLevel;
                 aoe.m_hitInterval = .5f;
+                aoe.m_radius = VL_GlobalConfigs.GetFloat("vl_svr_roguePoisonBombAoeRadius", aoe.m_radius);
                 Projectile P_Bomb = GO_Bomb.GetComponent<Projectile>();
                 P_Bomb.name = "Poison Bomb";
                 P_Bomb.m_respawnItemOnHit = false;
@@ -82,6 +83,9 @@ namespace ValheimLegends
 
                 Vector3 vector = player.GetEyePoint() + player.GetLookDir() * .2f + player.transform.up * .3f + player.transform.right * .28f;
                 GameObject prefab = ZNetScene.instance.GetPrefab("VL_ThrowingKnife");
+                int daggerCount = Mathf.Max(1, Mathf.RoundToInt(VL_GlobalConfigs.GetFloat("vl_svr_rogueThrowingDaggerCount", 1f)));
+                for (int i = 0; i < daggerCount; i++)
+                {
                 GameObject GO_ThrowingKnife = UnityEngine.Object.Instantiate(prefab, vector, Quaternion.identity);
                 Projectile P_ThrowingKnife = GO_ThrowingKnife.GetComponent<Projectile>();
                 P_ThrowingKnife.name = "ThrowingKnife";
@@ -94,13 +98,14 @@ namespace ValheimLegends
                 Vector3 position = player.transform.position;
                 Vector3 target = (!Physics.Raycast(vector, player.GetLookDir(), out hitInfo, float.PositiveInfinity, ScriptChar_Layermask) || !(bool)hitInfo.collider) ? (position + player.GetLookDir() * 1000f) : hitInfo.point;
                 HitData hitData = new HitData();
-                hitData.m_damage.m_pierce = UnityEngine.Random.Range(5f + sLevel, 10f + 2f * sLevel) * VL_GlobalConfigs.c_rogueBonusThrowingDagger;
+                hitData.m_damage.m_pierce = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_rogueThrowingDaggerBonusDamage", 5f) + sLevel, 10f + 2f * sLevel) * VL_GlobalConfigs.c_rogueBonusThrowingDagger;
                 hitData.m_skill = ValheimLegends.DisciplineSkill;
                 hitData.SetAttacker(player);
                 Vector3 a = Vector3.MoveTowards(GO_ThrowingKnife.transform.position, target, 1f);
                 P_ThrowingKnife.Setup(player, (a - GO_ThrowingKnife.transform.position) * 30f, -1f, hitData, null, null);
                 Traverse.Create(root: P_ThrowingKnife).Field("m_skill").SetValue(ValheimLegends.AlterationSkill);
                 GO_ThrowingKnife = null;
+                }
             }
 
         }
@@ -221,7 +226,7 @@ namespace ValheimLegends
                                     Vector3 direction = (ch.transform.position - player.transform.position);
                                     HitData hitData = new HitData();
                                     hitData.m_damage = player.GetCurrentWeapon().GetDamage();
-                                    hitData.m_damage.Modify(UnityEngine.Random.Range(.6f, .8f) * (1f + .005f * sLevel) * VL_GlobalConfigs.c_rogueBackstab);
+                                    hitData.m_damage.Modify(UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_rogueBackstabDamageMultiplier", .6f), .8f) * (1f + .005f * sLevel) * VL_GlobalConfigs.c_rogueBackstab);
                                     hitData.m_pushForce = 10f + .1f * sLevel;
                                     hitData.m_point = ch.GetEyePoint();
                                     hitData.m_dir = direction;
@@ -295,7 +300,7 @@ namespace ValheimLegends
                 }
                 else if(player.GetSEMan().HaveStatusEffect("SE_VL_Ability2_CD".GetStableHashCode()))
                 {
-                    float maxFade = 50f;
+                    float maxFade = VL_GlobalConfigs.GetFloat("vl_svr_rogueFadeDuration", 50f);
                     if ((fadePoint - player.transform.position).sqrMagnitude < maxFade * maxFade)
                     {
                         GameObject effect = ZNetScene.instance.GetPrefab("vfx_odin_despawn");

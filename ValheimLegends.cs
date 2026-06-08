@@ -1140,7 +1140,7 @@ namespace ValheimLegends
                         SE_Monk se_m = (SE_Monk)attacker.GetSEMan().GetStatusEffect("SE_VL_Monk".GetStableHashCode());
                         if (Class_Monk.PlayerIsUnarmed)
                         {
-                            hit.m_damage.Modify(1.25f);
+                            hit.m_damage.Modify(1.25f * (se_m.surging ? VL_GlobalConfigs.GetFloat("vl_svr_monkSurgeDamageBonus", 1f) : 1f));
                             se_m.hitCount++;
                         }
                     }
@@ -1169,7 +1169,10 @@ namespace ValheimLegends
                     {
                         SE_Execute se_execute = attacker.GetSEMan().GetStatusEffect("SE_VL_Execute".GetStableHashCode()) as SE_Execute;
                         hit.m_staggerMultiplier *= se_execute.staggerForce;
-                        hit.m_damage.Modify(se_execute.damageBonus) ;
+                        if (player.GetHealthPercentage() * 100f <= VL_GlobalConfigs.GetFloat("vl_svr_berserkerExecuteLowHealthThreshold", 100f))
+                        {
+                            hit.m_damage.Modify(se_execute.damageBonus);
+                        }
                         se_execute.hitCount--;
                         if(se_execute.hitCount <= 0)
                         {
@@ -1181,10 +1184,19 @@ namespace ValheimLegends
                         SE_Companion se_companion = attacker.GetSEMan().GetStatusEffect("SE_VL_Companion".GetStableHashCode()) as SE_Companion;
                         hit.m_damage.Modify(se_companion.damageModifier);
                     }
+                    if (attacker.GetSEMan().HaveStatusEffect("SE_VL_Charm".GetStableHashCode()))
+                    {
+                        SE_Charm se_charm = attacker.GetSEMan().GetStatusEffect("SE_VL_Charm".GetStableHashCode()) as SE_Charm;
+                        hit.m_damage.Modify(se_charm.damageModifier);
+                    }
                     if (attacker.GetSEMan().HaveStatusEffect("SE_VL_RootsBuff".GetStableHashCode()))
                     {
                         SE_RootsBuff se_RootsBuff = attacker.GetSEMan().GetStatusEffect("SE_VL_RootsBuff".GetStableHashCode()) as SE_RootsBuff;
                         hit.m_damage.Modify(se_RootsBuff.damageModifier);
+                    }
+                    if (attacker.GetSEMan().HaveStatusEffect("SE_VL_ShadowStalk".GetStableHashCode()))
+                    {
+                        hit.m_damage.Modify(VL_GlobalConfigs.GetFloat("vl_svr_rangerShadowStalkBonusDamage", 1f));
                     }
                     if(vl_player != null && player != null && vl_player.vl_name == player.GetPlayerName())
                     {
@@ -1194,22 +1206,22 @@ namespace ValheimLegends
                         }
                         else if (vl_player.vl_class == PlayerClass.Enchanter)
                         {
-                            if (UnityEngine.Random.value > .30f)
+                            if (UnityEngine.Random.value <= VL_GlobalConfigs.GetPercent("vl_svr_enchanterElementalTouchProcChance", .70f))
                             {
                                 float sLevel = player.GetSkills().GetSkillList().FirstOrDefault((Skills.Skill x) => x.m_info == ValheimLegends.AlterationSkillDef).m_level;
                                 float rnd = UnityEngine.Random.value;
                                 if(rnd <= .40f)
                                 {
-                                    hit.m_damage.m_fire += (sLevel * VL_GlobalConfigs.c_enchanterBonusElementalTouch);
+                                    hit.m_damage.m_fire += (VL_GlobalConfigs.GetFloat("vl_svr_enchanterElementalTouchBaseDamage", 0f) + sLevel) * VL_GlobalConfigs.c_enchanterBonusElementalTouch;
                                 }
                                 else if(rnd <= .60f)
                                 {
-                                    hit.m_damage.m_frost += (sLevel * VL_GlobalConfigs.c_enchanterBonusElementalTouch);
+                                    hit.m_damage.m_frost += (VL_GlobalConfigs.GetFloat("vl_svr_enchanterElementalTouchBaseDamage", 0f) + sLevel) * VL_GlobalConfigs.c_enchanterBonusElementalTouch;
                                 }
                                 else
                                 {
-                                    hit.m_damage.m_lightning += (sLevel * VL_GlobalConfigs.c_enchanterBonusElementalTouch);
-                                }                                
+                                    hit.m_damage.m_lightning += (VL_GlobalConfigs.GetFloat("vl_svr_enchanterElementalTouchBaseDamage", 0f) + sLevel) * VL_GlobalConfigs.c_enchanterBonusElementalTouch;
+                                }
                             }
                         }
                     }
@@ -1283,6 +1295,9 @@ namespace ValheimLegends
                 if (__instance.name == "VL_Charm")
                 {
                     bool hitCharacter = false;
+                    int charmedTargets = 0;
+                    int maxCharmedTargets = Mathf.Max(1, Mathf.RoundToInt(VL_GlobalConfigs.GetFloat("vl_svr_enchanterCharmMaxTargets", 1f)));
+                    string charmTargetTypes = VL_GlobalConfigs.GetString("vl_svr_enchanterCharmValidTargetTypes", "creature").ToLower();
                     if (__instance.m_aoe > 0f)
                     {
                         Collider[] array = Physics.OverlapSphere(hitPoint, __instance.m_aoe, ___s_rayMaskSolids, QueryTriggerInteraction.UseGlobal);
@@ -1306,17 +1321,20 @@ namespace ValheimLegends
                                         flag = ch != null;                                        
                                     }
                                     if (flag && !ch.IsPlayer() && ___m_owner is Player &&
-                                        !ch.m_boss)
+                                        (!ch.m_boss || charmTargetTypes.Contains("boss")) &&
+                                        charmedTargets < maxCharmedTargets)
                                     {
                                         //ZLog.Log("charming " + ch.m_name);
                                         Player p = ___m_owner as Player;
                                         SE_Charm se_charm = (SE_Charm)ScriptableObject.CreateInstance(typeof(SE_Charm));
-                                        se_charm.m_ttl = SE_Charm.m_baseTTL * VL_GlobalConfigs.c_enchanterCharm;
+                                        se_charm.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_enchanterCharmDuration", SE_Charm.m_baseTTL) * VL_GlobalConfigs.c_enchanterCharm;
+                                        se_charm.damageModifier = VL_GlobalConfigs.GetFloat("vl_svr_enchanterCharmDamageMultiplier", 1f);
                                         se_charm.summoner = p;
                                         se_charm.originalFaction = ch.m_faction;
                                         ch.m_faction = p.GetFaction();                                        
                                         UnityEngine.Object.Instantiate(ZNetScene.instance.GetPrefab("fx_boar_pet"), ch.GetEyePoint(), Quaternion.identity);
                                         ch.GetSEMan().AddStatusEffect(se_charm);
+                                        charmedTargets++;
                                     }
                                 }
                             }
@@ -2336,6 +2354,18 @@ namespace ValheimLegends
             }
         }
 
+        private void AddSyncedFloatConfig(string key, float defaultValue, string description)
+        {
+            ConfigEntry<float> entry = this.Config.Bind<float>("Advanced Class Modifiers", key, defaultValue, description);
+            VL_GlobalConfigs.ConfigStrings.Add(key, entry.Value);
+        }
+
+        private void AddSyncedStringConfig(string key, string defaultValue, string description)
+        {
+            ConfigEntry<string> entry = this.Config.Bind<string>("Advanced Class Modifiers", key, defaultValue, description);
+            VL_GlobalConfigs.ItemStrings.Add(key, entry.Value);
+        }
+
         private void Awake()
         {
 
@@ -2513,7 +2543,7 @@ namespace ValheimLegends
             VL_GlobalConfigs.ConfigStrings.Add("vl_svr_mageMeteor", vl_svr_mageMeteor.Value);
             VL_GlobalConfigs.ItemStrings.Add("vl_svr_mageItem", vl_svr_mageItem.Value);
 
-            VL_GlobalConfigs.ConfigStrings.Add("vl_svr_meteavokerLight", vl_svr_metavokerLight.Value);
+            VL_GlobalConfigs.ConfigStrings.Add("vl_svr_metavokerLight", vl_svr_metavokerLight.Value);
             VL_GlobalConfigs.ConfigStrings.Add("vl_svr_metavokerReplica", vl_svr_metavokerReplica.Value);
             VL_GlobalConfigs.ConfigStrings.Add("vl_svr_metavokerWarpDamage", vl_svr_metavokerWarpDamage.Value);
             VL_GlobalConfigs.ConfigStrings.Add("vl_svr_metavokerWarpDistance", vl_svr_metavokerWarpDistance.Value);
@@ -2565,6 +2595,129 @@ namespace ValheimLegends
             VL_GlobalConfigs.ConfigStrings.Add("vl_svr_valkyrieBonusIceLance", vl_svr_valkyrieBonusIceLance.Value);
             VL_GlobalConfigs.ConfigStrings.Add("vl_svr_valkyrieChargeDuration", vl_svr_valkyrieChargeDuration.Value);
             VL_GlobalConfigs.ItemStrings.Add("vl_svr_valkyrieItem", vl_svr_valkyrieItem.Value);
+
+            AddSyncedFloatConfig("vl_svr_berserkerDashBaseDamage", .6f, "Base weapon damage multiplier used by Dash before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_berserkerBerserkDamageBonusBase", Class_Berserker.berserk_damagebonus_base, "Base Berserk damage multiplier before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_berserkerBerserkSpeedBonusBase", Class_Berserker.berserk_speedbonus_base, "Base Berserk movement speed multiplier before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_berserkerExecuteLowHealthThreshold", 100f, "Target health percent at or below which Execute damage bonus applies.");
+            AddSyncedFloatConfig("vl_svr_berserkerExecuteDamageBonus", Class_Berserker.execute_damagebonus, "Base Execute damage multiplier before skill scaling.");
+
+            AddSyncedFloatConfig("vl_svr_druidVinesRootDuration", 6f, "Root status duration applied by Vines.");
+            AddSyncedFloatConfig("vl_svr_druidVinesRootHealth", 1f, "Health used for Vine root objects where applicable.");
+            AddSyncedFloatConfig("vl_svr_druidVinesRootDamage", 10f, "Base lower damage value for Vines before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_druidVinesMaxRoots", 1f, "Maximum active Vine projectile chain roots per channel cycle.");
+            AddSyncedFloatConfig("vl_svr_druidRegenerationDuration", SE_Regeneration.m_baseTTL, "Regeneration effect duration.");
+            AddSyncedFloatConfig("vl_svr_druidRegenerationHealPerTick", .5f, "Base Regeneration healing per tick before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_druidRegenerationTickInterval", 2f, "Regeneration tick interval in seconds.");
+            AddSyncedFloatConfig("vl_svr_druidDefendersSummonCount", 2f, "Base airborne defender summon count before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_druidDefendersDuration", 60f, "Defender summon status duration in seconds.");
+            AddSyncedFloatConfig("vl_svr_druidDefendersHealth", 30f, "Base root defender health before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_druidDefendersDamage", .05f, "Base defender damage multiplier before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_druidDefendersMovementSpeed", 1.2f, "Defender companion movement speed multiplier.");
+
+            AddSyncedFloatConfig("vl_svr_duelistSeismicSlashDamage", .8f, "Base Seismic Slash weapon damage multiplier before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_duelistRiposteDuration", SE_Riposte.m_baseTTL, "Riposte status duration in seconds.");
+            AddSyncedFloatConfig("vl_svr_duelistRiposteReturnDamagePercent", Class_Duelist.riposte_returnDamageMultiplier_base, "Base Riposte return damage multiplier before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_duelistHipShotDamage", 5f, "Base lower Hip Shot pierce damage before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_duelistHipShotChargeCount", 1f, "Number of Hip Shot projectiles fired per use.");
+
+            AddSyncedFloatConfig("vl_svr_enchanterWeakenDuration", SE_Weaken.m_baseTTL, "Weaken status duration.");
+            AddSyncedFloatConfig("vl_svr_enchanterWeakenDamageReduction", .15f, "Base Weaken damage reduction before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_enchanterWeakenSpeedReduction", .8f, "Base Weaken movement speed multiplier before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_enchanterWeakenAoeRadius", 5f, "Weaken effect radius before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_enchanterCharmDuration", 30f, "Charm projectile lifetime and charm duration basis.");
+            AddSyncedFloatConfig("vl_svr_enchanterCharmMaxTargets", 1f, "Maximum targets that Charm can affect per projectile.");
+            AddSyncedFloatConfig("vl_svr_enchanterCharmDamageMultiplier", 1f, "Damage multiplier for charmed targets.");
+            AddSyncedStringConfig("vl_svr_enchanterCharmValidTargetTypes", "creature", "Comma-separated Charm target types: creature,boss.");
+            AddSyncedFloatConfig("vl_svr_enchanterBiomeBuffDuration", 600f, "Base Biome buff duration before charge/skill bonus.");
+            AddSyncedFloatConfig("vl_svr_enchanterBiomeLightAmount", 1f, "Multiplier for light emitted by Biome buffs that create lights.");
+            AddSyncedFloatConfig("vl_svr_enchanterBiomeShockDamage", 15f, "Base Biome Shock lightning damage before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_enchanterBiomeShockAoeSize", 4f, "Biome Shock radius.");
+            AddSyncedFloatConfig("vl_svr_enchanterElementalTouchProcChance", 70f, "Elemental Touch proc chance in percent.");
+            AddSyncedFloatConfig("vl_svr_enchanterElementalTouchBaseDamage", 0f, "Flat Elemental Touch damage added before skill scaling.");
+
+            AddSyncedFloatConfig("vl_svr_mageFireballBaseDamage", 5f, "Base lower Fireball fire/blunt damage before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_mageFireballAoeRadius", 3f, "Fireball AoE radius before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_mageFireballBurnChance", 100f, "Fireball burn chance in percent.");
+            AddSyncedFloatConfig("vl_svr_mageFrostDaggerBaseDamage", 2f, "Base lower Frost Dagger pierce/frost damage before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_mageFrostDaggerProjectileCount", 1f, "Frost Dagger projectile count.");
+            AddSyncedFloatConfig("vl_svr_mageFrostNovaBaseDamage", 10f, "Base lower Frost Nova damage before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_mageInfernoTickDamage", 5f, "Base lower Inferno tick damage before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_mageInfernoTickInterval", 1f, "Inferno tick interval in seconds.");
+            AddSyncedFloatConfig("vl_svr_mageInfernoDuration", 1f, "Inferno hit pulse count multiplier.");
+            AddSyncedFloatConfig("vl_svr_mageMeteorCount", 1f, "Base Meteor count before channeling adds more meteors.");
+            AddSyncedFloatConfig("vl_svr_mageMeteorDamage", 30f, "Base lower Meteor fire damage before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_mageMeteorAoeRadius", 8f, "Meteor AoE radius before skill scaling.");
+
+            AddSyncedFloatConfig("vl_svr_metavokerLightProjectileDamage", 5f, "Base lower Light projectile lightning/pierce damage before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_metavokerReplicaSummonDuration", 8f, "Replica summon duration before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_metavokerReplicaSummonHealth", 1f, "Replica base health before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_metavokerReplicaSummonBaseDamage", .05f, "Replica base damage multiplier before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_metavokerReplicaSummonCountLimit", 0f, "Maximum replicas per cast. 0 keeps current unlimited-in-range behavior.");
+            AddSyncedFloatConfig("vl_svr_metavokerReplicaCopyBossAllowed", 0f, "Set to 1 to allow Replica to copy boss targets.");
+            AddSyncedFloatConfig("vl_svr_metavokerForceWaveDamage", 1f, "Force Wave damage multiplier.");
+            AddSyncedFloatConfig("vl_svr_metavokerSafeFallStaminaCostPerSecond", .6f, "Safe Fall stamina cost per update.");
+
+            AddSyncedFloatConfig("vl_svr_monkChiPunchDamage", 12f, "Base lower Chi Punch damage before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_monkChiSlamDamage", 5f, "Base Chi Slam impact damage before altitude/skill scaling.");
+            AddSyncedFloatConfig("vl_svr_monkChiSlamAoeRadius", 6f, "Chi Slam AoE radius before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_monkChiBlastDamage", 1f, "Base lower Chi Blast damage before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_monkChiBlastAoe", 4f, "Chi Blast projectile AoE radius.");
+            AddSyncedFloatConfig("vl_svr_monkFlyingKickDamage", .5f, "Base Flying Kick weapon damage multiplier before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_monkFlyingKickHitCount", 18f, "Flying Kick movement/hit sequence count.");
+            AddSyncedFloatConfig("vl_svr_monkSurgeDuration", 1f, "Surge duration multiplier.");
+            AddSyncedFloatConfig("vl_svr_monkSurgeSpeedBonus", 1.2f, "Surge movement speed multiplier.");
+            AddSyncedFloatConfig("vl_svr_monkSurgeDamageBonus", 1f, "Surge outgoing damage multiplier.");
+
+            AddSyncedFloatConfig("vl_svr_priestHealTickHealing", 10f, "Initial Heal tick amount before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_priestHealTickInterval", 60f, "Heal channel tick interval.");
+            AddSyncedFloatConfig("vl_svr_priestPurgeHealAmount", .5f, "Base Purge healing amount before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_priestPurgeDamageAmount", 4f, "Base lower Purge damage before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_priestPurgeAoeRadius", 20f, "Purge AoE radius before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_priestSanctifyDamage", 10f, "Base lower Sanctify damage before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_priestSanctifyRadius", 8f, "Sanctify AoE radius before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_priestSanctifyTickInterval", 1f, "Sanctify hit tick interval where supported by projectile AoE.");
+
+            AddSyncedFloatConfig("vl_svr_rangerPowerShotDamageBonus", Class_Ranger.powershot_damagebonus_base, "Base Power Shot damage multiplier before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_rangerShadowWolfSummonDuration", 600f, "Shadow Wolf summon duration.");
+            AddSyncedFloatConfig("vl_svr_rangerShadowWolfHealth", 25f, "Base Shadow Wolf health before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_rangerShadowWolfDamage", .05f, "Base Shadow Wolf damage multiplier before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_rangerShadowWolfCount", 1f, "Shadow Wolf count per cast.");
+            AddSyncedFloatConfig("vl_svr_rangerShadowStalkDuration", SE_ShadowStalk.m_baseTTL, "Shadow Stalk duration before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_rangerShadowStalkStealthBonus", 1f, "Shadow Stalk stealth/drop-target multiplier.");
+            AddSyncedFloatConfig("vl_svr_rangerShadowStalkMovementSpeed", 1.5f, "Shadow Stalk movement speed multiplier before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_rangerShadowStalkBonusDamage", 1f, "Shadow Stalk bonus damage multiplier.");
+
+            AddSyncedFloatConfig("vl_svr_rogueBackstabDamageMultiplier", .6f, "Base lower Backstab weapon damage multiplier before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_rogueFadeDuration", 50f, "Maximum Fade return distance.");
+            AddSyncedFloatConfig("vl_svr_roguePoisonBombPoisonDamage", 10f, "Base Poison Bomb poison damage before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_roguePoisonBombPoisonDuration", 4f, "Poison Bomb poison AoE duration before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_roguePoisonBombAoeRadius", 4f, "Poison Bomb AoE radius.");
+            AddSyncedFloatConfig("vl_svr_rogueThrowingDaggerBonusDamage", 5f, "Base Throwing Dagger pierce damage before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_rogueThrowingDaggerCount", 1f, "Throwing Dagger projectile count.");
+
+            AddSyncedFloatConfig("vl_svr_shamanSpiritShockBaseDamage", 6f, "Base Spirit Shock spirit damage before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_shamanSpiritShockBaseLightningDamage", 6f, "Base Spirit Shock lightning damage before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_shamanSpiritDrainDuration", SE_SpiritDrain.m_baseTTL, "Spirit Drain duration.");
+            AddSyncedFloatConfig("vl_svr_shamanSpiritDrainTickInterval", 1f, "Spirit Drain tick interval.");
+            AddSyncedFloatConfig("vl_svr_shamanSpiritDrainBaseDamage", 2f, "Base Spirit Drain tick damage.");
+            AddSyncedFloatConfig("vl_svr_shamanEnrageDuration", 16f, "Base Enrage duration before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_shamanShellDuration", SE_Shell.m_baseTTL, "Base Shell duration before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_shamanWaterGlideStaminaCost", .3f, "Water Glide stamina cost per update.");
+
+            AddSyncedFloatConfig("vl_svr_valkyrieLeapImpactDamage", 5f, "Base Leap impact damage before altitude/skill scaling.");
+            AddSyncedFloatConfig("vl_svr_valkyrieStaggerDuration", 1f, "Stagger duration multiplier.");
+            AddSyncedFloatConfig("vl_svr_valkyrieStaggerDamageMultiplier", 1f, "Damage multiplier applied to Stagger impact if damage is configured.");
+            AddSyncedFloatConfig("vl_svr_valkyrieBulwarkDuration", SE_Bulwark.m_baseTTL, "Bulwark duration before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_valkyrieBulwarkDamageReduction", .75f, "Bulwark incoming damage multiplier before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_valkyrieBulwarkReflectAmount", 0f, "Bulwark reflected damage percent. 0 keeps current no-reflect behavior.");
+            AddSyncedFloatConfig("vl_svr_valkyrieChillWaveDamage", 1f, "Base Chill Wave per-charge damage before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_valkyrieChillWaveSlowDuration", SE_Slow.m_baseTTL, "Slow duration applied by Chill Wave where applicable.");
+            AddSyncedFloatConfig("vl_svr_valkyrieIceLanceDamage", 1f, "Base Ice Lance damage before skill scaling.");
+            AddSyncedFloatConfig("vl_svr_valkyrieIceLanceProjectileCount", 1f, "Ice Lance projectile count.");
+            AddSyncedFloatConfig("vl_svr_valkyrieChargeDurationSeconds", SE_Valkyrie.m_baseTTL, "Valkyrie charge status duration.");
+            AddSyncedFloatConfig("vl_svr_valkyrieChargeImpactDamage", 0f, "Optional Charge impact damage.");
+            AddSyncedFloatConfig("vl_svr_valkyrieChargeMaxTargets", 1f, "Maximum Charge impact targets.");
 
             VL_GlobalConfigs.ConfigStrings.Add("vl_svr_enforceConfigClass", vl_svr_enforceConfigClass.Value ? 1f : 0f);
             VL_GlobalConfigs.ConfigStrings.Add("vl_svr_aoeRequiresLoS", vl_svr_aoeRequiresLoS.Value ? 1f : 0f);

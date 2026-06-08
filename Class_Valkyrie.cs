@@ -87,12 +87,15 @@ namespace ValheimLegends
                     {
                         Vector3 direction = (ch.transform.position - player.transform.position);
                         HitData hitData = new HitData();
-                        hitData.m_damage.m_spirit = UnityEngine.Random.Range(se_v.hitCount * (1f + (.02f * sLevel)), se_v.hitCount * (2f + (.015f * sLevel))) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_valkyrieBonusChillWave;
-                        hitData.m_damage.m_frost = UnityEngine.Random.Range(se_v.hitCount * (1f + (.02f * sLevel)), se_v.hitCount * (2f + (.015f * sLevel))) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_valkyrieBonusChillWave;
+                        hitData.m_damage.m_spirit = UnityEngine.Random.Range(se_v.hitCount * (VL_GlobalConfigs.GetFloat("vl_svr_valkyrieChillWaveDamage", 1f) + (.02f * sLevel)), se_v.hitCount * (2f + (.015f * sLevel))) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_valkyrieBonusChillWave;
+                        hitData.m_damage.m_frost = UnityEngine.Random.Range(se_v.hitCount * (VL_GlobalConfigs.GetFloat("vl_svr_valkyrieChillWaveDamage", 1f) + (.02f * sLevel)), se_v.hitCount * (2f + (.015f * sLevel))) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_valkyrieBonusChillWave;
                         hitData.m_point = ch.GetEyePoint();
                         hitData.m_dir = direction;
                         hitData.m_skill = ValheimLegends.AbjurationSkill;
                         ch.Damage(hitData);
+                        SE_Slow se_slow = (SE_Slow)ScriptableObject.CreateInstance(typeof(SE_Slow));
+                        se_slow.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_valkyrieChillWaveSlowDuration", SE_Slow.m_baseTTL);
+                        ch.GetSEMan().AddStatusEffect(se_slow, true);
                     }
                 }
 
@@ -103,6 +106,9 @@ namespace ValheimLegends
                 float sLevel = player.GetSkills().GetSkillList().FirstOrDefault((Skills.Skill x) => x.m_info == ValheimLegends.DisciplineSkillDef).m_level;
                 Vector3 vector = player.GetEyePoint() + player.GetLookDir() * .2f + player.transform.up * .1f + player.transform.right * .28f;
                 GameObject prefab = ZNetScene.instance.GetPrefab("VL_ValkyrieSpear");
+                int iceLanceCount = Mathf.Max(1, Mathf.RoundToInt(VL_GlobalConfigs.GetFloat("vl_svr_valkyrieIceLanceProjectileCount", 1f)));
+                for (int i = 0; i < iceLanceCount; i++)
+                {
                 GameObject GO_Harpoon = UnityEngine.Object.Instantiate(prefab, vector, Quaternion.identity);
                 Projectile P_Harpoon = GO_Harpoon.GetComponent<Projectile>();
                 P_Harpoon.name = "VL_ValkyrieSpear";
@@ -120,13 +126,14 @@ namespace ValheimLegends
                 //hitData.m_pushForce = 1f;
                 hitData.m_skill = ValheimLegends.DisciplineSkill;
                 hitData.m_dir = player.GetLookDir() * -1f;
-                hitData.m_damage.m_frost = UnityEngine.Random.Range((1f + (.2f * sLevel)), (2f + (.3f * sLevel))) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_valkyrieBonusIceLance;
-                hitData.m_damage.m_spirit= UnityEngine.Random.Range((1f + (.2f * sLevel)), (2f + (.3f * sLevel))) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_valkyrieBonusIceLance;
+                hitData.m_damage.m_frost = UnityEngine.Random.Range((VL_GlobalConfigs.GetFloat("vl_svr_valkyrieIceLanceDamage", 1f) + (.2f * sLevel)), (2f + (.3f * sLevel))) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_valkyrieBonusIceLance;
+                hitData.m_damage.m_spirit= UnityEngine.Random.Range((VL_GlobalConfigs.GetFloat("vl_svr_valkyrieIceLanceDamage", 1f) + (.2f * sLevel)), (2f + (.3f * sLevel))) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_valkyrieBonusIceLance;
                 hitData.SetAttacker(player);
                 Vector3 a = Vector3.MoveTowards(GO_Harpoon.transform.position, target, 1f);
                 P_Harpoon.Setup(player, (a - GO_Harpoon.transform.position) * 40f, -1f, hitData, null, null);
                 Traverse.Create(root: P_Harpoon).Field("m_skill").SetValue(ValheimLegends.DisciplineSkill);
                 GO_Harpoon = null;
+                }
             }
         }
 
@@ -162,7 +169,7 @@ namespace ValheimLegends
                 {
                     Vector3 direction = (ch.transform.position - player.transform.position);
                     HitData hitData = new HitData();
-                    hitData.m_damage.m_blunt = 5 + (3f * altitude) + UnityEngine.Random.Range(1.5f * sLevel, 2.5f * sLevel) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_valkyrieLeap;
+                    hitData.m_damage.m_blunt = VL_GlobalConfigs.GetFloat("vl_svr_valkyrieLeapImpactDamage", 5f) + (3f * altitude) + UnityEngine.Random.Range(1.5f * sLevel, 2.5f * sLevel) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_valkyrieLeap;
                     hitData.m_pushForce = 20f * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_valkyrieLeap;
                     hitData.m_point = ch.GetEyePoint();
                     hitData.m_dir = direction;
@@ -294,7 +301,14 @@ namespace ValheimLegends
                             if ((BaseAI.IsEnemy(player, ch) && (ch.transform.position - player.transform.position).magnitude <= 6f) && VL_Utility.LOS_IsValid(ch, player.transform.position, player.GetCenterPoint()))
                             {
                                 Vector3 direction = (ch.transform.position - player.transform.position);
-                                ch.Stagger(direction);
+                                ch.Stagger(direction * VL_GlobalConfigs.GetFloat("vl_svr_valkyrieStaggerDuration", 1f));
+                                if (VL_GlobalConfigs.GetFloat("vl_svr_valkyrieStaggerDamageMultiplier", 1f) != 1f)
+                                {
+                                    HitData hitData = new HitData();
+                                    hitData.m_damage.m_blunt = VL_GlobalConfigs.GetFloat("vl_svr_valkyrieStaggerDamageMultiplier", 1f);
+                                    hitData.m_skill = ValheimLegends.DisciplineSkill;
+                                    ch.Damage(hitData);
+                                }
                             }
                         }
 
@@ -337,7 +351,7 @@ namespace ValheimLegends
 
                         //Lingering effects
                         SE_Bulwark SE_bulwark = (SE_Bulwark)ScriptableObject.CreateInstance(typeof(SE_Bulwark));
-                        SE_bulwark.m_ttl = SE_Bulwark.m_baseTTL + Mathf.RoundToInt(player.GetSkills().GetSkillList().FirstOrDefault((Skills.Skill x) => x.m_info == ValheimLegends.AbjurationSkillDef).m_level * .2f);
+                        SE_bulwark.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_valkyrieBulwarkDuration", SE_Bulwark.m_baseTTL) + Mathf.RoundToInt(player.GetSkills().GetSkillList().FirstOrDefault((Skills.Skill x) => x.m_info == ValheimLegends.AbjurationSkillDef).m_level * .2f);
                         player.GetSEMan().AddStatusEffect(SE_bulwark);
 
                         //Apply effects

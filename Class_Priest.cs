@@ -96,7 +96,7 @@ namespace ValheimLegends
                         //Lingering effects
                         healCharging = true;
                         healChargeAmount = 0;
-                        healChargeAmountMax = 60;
+                        healChargeAmountMax = Mathf.Max(1, Mathf.RoundToInt(VL_GlobalConfigs.GetFloat("vl_svr_priestHealTickInterval", 60f)));
                         //Apply effects
                         List<string> effectList = new List<string>();
                         effectList.Clear();
@@ -106,7 +106,7 @@ namespace ValheimLegends
                         effectList.Add("Wet");
                         effectList.Add("Smoked");
                         PurgeStatus_NearbyPlayers(player, 30f + .2f * sLevel, effectList);
-                        HealNearbyPlayers(player, 30f + .2f * sLevel, (10f + sLevel) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_priestHeal);
+                        HealNearbyPlayers(player, 30f + .2f * sLevel, (VL_GlobalConfigs.GetFloat("vl_svr_priestHealTickHealing", 10f) + sLevel) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_priestHeal);
 
                         //Skill gain
                         player.RaiseSkill(ValheimLegends.AlterationSkill, VL_Utility.GetHealSkillGain);
@@ -136,7 +136,7 @@ namespace ValheimLegends
                     //((ZSyncAnimation)typeof(Player).GetField("m_zanim", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Player.m_localPlayer)).SetSpeed(1.5f);                    
                     UnityEngine.Object.Instantiate(ZNetScene.instance.GetPrefab("fx_VL_HealPulse"), player.GetCenterPoint(), Quaternion.identity);
                     float sLevel = player.GetSkills().GetSkillList().FirstOrDefault((Skills.Skill x) => x.m_info == ValheimLegends.AlterationSkillDef).m_level;
-                    HealNearbyPlayers(player, 20f + .2f * sLevel, ((healCount + sLevel * .3f) * 2f) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_priestHeal);
+                        HealNearbyPlayers(player, 20f + .2f * sLevel, ((healCount + sLevel * .3f) * VL_GlobalConfigs.GetFloat("vl_svr_priestHealTickHealing", 10f) / 5f) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_priestHeal);
 
                     //Skill gain
                     player.RaiseSkill(ValheimLegends.AlterationSkill, VL_Utility.GetHealSkillGain * .5f);
@@ -175,18 +175,18 @@ namespace ValheimLegends
                         //Lingering effects
 
                         //Apply effects
-                        HealNearbyPlayers(player, 20f + (.2f * sHealLevel), .5f + UnityEngine.Random.Range(.4f, .6f) * sHealLevel * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_priestPurgeHeal);
+                        HealNearbyPlayers(player, VL_GlobalConfigs.GetFloat("vl_svr_priestPurgeAoeRadius", 20f) + (.2f * sHealLevel), VL_GlobalConfigs.GetFloat("vl_svr_priestPurgeHealAmount", .5f) + UnityEngine.Random.Range(.4f, .6f) * sHealLevel * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_priestPurgeHeal);
                         List<Character> allCharacters = new List<Character>();
                         allCharacters.Clear();
-                        Character.GetCharactersInRange(player.transform.position, 20f + (.2f * sPurgeLevel), allCharacters);
+                        Character.GetCharactersInRange(player.transform.position, VL_GlobalConfigs.GetFloat("vl_svr_priestPurgeAoeRadius", 20f) + (.2f * sPurgeLevel), allCharacters);
                         foreach (Character ch in allCharacters)
                         {
                             if (BaseAI.IsEnemy(player, ch) && VL_Utility.LOS_IsValid(ch, player.GetCenterPoint(), player.transform.position))
                             {
                                 Vector3 direction = (ch.transform.position - player.transform.position);
                                 HitData hitData = new HitData();
-                                hitData.m_damage.m_spirit = UnityEngine.Random.Range(4f + (.4f * sPurgeLevel), 8f + (.8f * sPurgeLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_priestPurgeDamage;
-                                hitData.m_damage.m_fire = UnityEngine.Random.Range(4f + (.4f * sPurgeLevel), 8f + (.8f * sPurgeLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_priestPurgeDamage;
+                                hitData.m_damage.m_spirit = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_priestPurgeDamageAmount", 4f) + (.4f * sPurgeLevel), 8f + (.8f * sPurgeLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_priestPurgeDamage;
+                                hitData.m_damage.m_fire = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_priestPurgeDamageAmount", 4f) + (.4f * sPurgeLevel), 8f + (.8f * sPurgeLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_priestPurgeDamage;
                                 hitData.m_pushForce = 0f;
                                 hitData.m_point = ch.GetEyePoint();
                                 hitData.m_dir = (player.transform.position - ch.transform.position);
@@ -249,14 +249,14 @@ namespace ValheimLegends
                         P_Sanctify.m_ttl = 30f;
                         P_Sanctify.m_gravity = 9f;
                         P_Sanctify.m_rayRadius = 1f;
-                        P_Sanctify.m_aoe = 8f + (.04f * sLevel);
+                        P_Sanctify.m_aoe = VL_GlobalConfigs.GetFloat("vl_svr_priestSanctifyRadius", 8f) + (.04f * sLevel);
 
                         GO_Sanctify.transform.localScale = Vector3.one;
 
                         HitData hitData = new HitData();
-                        hitData.m_damage.m_fire = UnityEngine.Random.Range(10f + (.5f * sLevel), 20f + (.75f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_priestSanctify;
-                        hitData.m_damage.m_blunt = UnityEngine.Random.Range(10f + (.5f * sLevel), 20f + (.75f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_priestSanctify;
-                        hitData.m_damage.m_spirit = UnityEngine.Random.Range(10f + (.5f * sLevel), 20f + (.75f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_priestSanctify;
+                        hitData.m_damage.m_fire = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_priestSanctifyDamage", 10f) + (.5f * sLevel), 20f + (.75f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_priestSanctify;
+                        hitData.m_damage.m_blunt = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_priestSanctifyDamage", 10f) + (.5f * sLevel), 20f + (.75f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_priestSanctify;
+                        hitData.m_damage.m_spirit = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_priestSanctifyDamage", 10f) + (.5f * sLevel), 20f + (.75f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_priestSanctify;
                         hitData.SetAttacker(player);
                         hitData.m_pushForce = 50f;
                         hitData.m_skill = ValheimLegends.EvocationSkill;

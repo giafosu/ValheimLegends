@@ -30,7 +30,7 @@ namespace ValheimLegends
 
             //Skill influence
             float sLevel = player.GetSkills().GetSkillList().FirstOrDefault((Skills.Skill x) => x.m_info == ValheimLegends.DisciplineSkillDef).m_level;
-            float sDamageMultiplier = .8f + (sLevel * .006f) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_duelistSeismicSlash;
+            float sDamageMultiplier = VL_GlobalConfigs.GetFloat("vl_svr_duelistSeismicSlashDamage", .8f) + (sLevel * .006f) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_duelistSeismicSlash;
 
             //Apply effects                        
             Vector3 center = player.GetEyePoint() + player.GetLookDir() * 6f;
@@ -120,7 +120,8 @@ namespace ValheimLegends
 
                         //Lingering effects
                         SE_Riposte se_riposte = (SE_Riposte)ScriptableObject.CreateInstance(typeof(SE_Riposte));
-                        se_riposte.damageMultiplier = riposte_returnDamageMultiplier_base + (riposte_returnDamageMultiplier_scaling * sLevel) * VL_GlobalConfigs.c_duelistRiposte * VL_GlobalConfigs.g_DamageModifer;
+                        se_riposte.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_duelistRiposteDuration", SE_Riposte.m_baseTTL);
+                        se_riposte.damageMultiplier = VL_GlobalConfigs.GetFloat("vl_svr_duelistRiposteReturnDamagePercent", riposte_returnDamageMultiplier_base) + (riposte_returnDamageMultiplier_scaling * sLevel) * VL_GlobalConfigs.c_duelistRiposte * VL_GlobalConfigs.g_DamageModifer;
                         se_riposte.m_tooltip = $"Ready to riposte an enemy attack. Parrying an enemy will automatically return {(int)((se_riposte.damageMultiplier - 1f) * 100f)}% of the damage blocked while following up with the equipped weapon";
                         player.GetSEMan().AddStatusEffect(se_riposte);
                         //Apply effects
@@ -167,6 +168,9 @@ namespace ValheimLegends
 
                         //Apply effects
                         GameObject prefab = ZNetScene.instance.GetPrefab("Greydwarf_throw_projectile");
+                        int hipShotCount = Mathf.Max(1, Mathf.RoundToInt(VL_GlobalConfigs.GetFloat("vl_svr_duelistHipShotChargeCount", 1f)));
+                        for (int i = 0; i < hipShotCount; i++)
+                        {
                         GO_QuickShot = UnityEngine.Object.Instantiate(prefab, vector, Quaternion.identity);
                         P_QuickShot = GO_QuickShot.GetComponent<Projectile>();
                         P_QuickShot.name = "QuickShot";
@@ -183,13 +187,14 @@ namespace ValheimLegends
                         //Vector3 position = player.transform.position;
                         Vector3 target = (!Physics.Raycast(player.GetEyePoint(), player.GetLookDir(), out hitInfo, float.PositiveInfinity, ScriptChar_Layermask) || !(bool)hitInfo.collider) ? (player.GetEyePoint() + player.GetLookDir() * 1000f) : hitInfo.point;
                         HitData hitData = new HitData();
-                        hitData.m_damage.m_pierce = UnityEngine.Random.Range(5f + (1f *sLevel), 30f + (1f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_duelistHipShot;
+                        hitData.m_damage.m_pierce = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_duelistHipShotDamage", 5f) + (1f *sLevel), 30f + (1f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_duelistHipShot;
                         hitData.m_pushForce = 1f;
                         hitData.m_skill = ValheimLegends.DisciplineSkill;
                         Vector3 a = Vector3.MoveTowards(vector, target, 1f);
                         P_QuickShot.Setup(player, (a - GO_QuickShot.transform.position) * 100f, -1f, hitData, null, null);
                         Traverse.Create(root: P_QuickShot).Field("m_skill").SetValue(ValheimLegends.DisciplineSkill);
                         GO_QuickShot = null;
+                        }
 
                         VL_Utility.RotatePlayerToTarget(player);
                         //Skill gain

@@ -62,11 +62,11 @@ namespace ValheimLegends
             foreach (Character ch in allCharacters)
             {
                 float sLevel = player.GetSkills().GetSkillList().FirstOrDefault((Skills.Skill x) => x.m_info == ValheimLegends.DisciplineSkillDef).m_level;
-                if (BaseAI.IsEnemy(player, ch) && (ch.transform.position - player.transform.position).magnitude <= 6f + (.03f * sLevel) && VL_Utility.LOS_IsValid(ch, player.transform.position))
+                if (BaseAI.IsEnemy(player, ch) && (ch.transform.position - player.transform.position).magnitude <= VL_GlobalConfigs.GetFloat("vl_svr_monkChiSlamAoeRadius", 6f) + (.03f * sLevel) && VL_Utility.LOS_IsValid(ch, player.transform.position))
                 {
                     Vector3 direction = (ch.transform.position - player.transform.position);
                     HitData hitData = new HitData();
-                    hitData.m_damage.m_blunt = 5 + (3f * altitude) + UnityEngine.Random.Range(1f * sLevel, 2f * sLevel) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_monkChiSlam;
+                    hitData.m_damage.m_blunt = VL_GlobalConfigs.GetFloat("vl_svr_monkChiSlamDamage", 5f) + (3f * altitude) + UnityEngine.Random.Range(1f * sLevel, 2f * sLevel) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_monkChiSlam;
                     hitData.m_pushForce = 20f * VL_GlobalConfigs.g_DamageModifer;
                     hitData.m_point = ch.GetEyePoint();
                     hitData.m_dir = direction;
@@ -124,7 +124,7 @@ namespace ValheimLegends
                         {
                             Vector3 direction = (ch.transform.position - player.transform.position);
                             HitData hitData = new HitData();
-                            hitData.m_damage.m_blunt = UnityEngine.Random.Range(12f + (.5f * sLevel), 24f + (1f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_monkChiPunch;
+                            hitData.m_damage.m_blunt = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_monkChiPunchDamage", 12f) + (.5f * sLevel), 24f + (1f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_monkChiPunch;
                             hitData.m_pushForce = 45f + (.5f * sLevel);
                             hitData.m_point = ch.GetEyePoint();
                             hitData.m_dir = direction;
@@ -172,7 +172,8 @@ namespace ValheimLegends
                 Vector3 position = player.transform.position;
                 Vector3 target = (!Physics.Raycast(vector, player.GetLookDir(), out hitInfo, float.PositiveInfinity, ScriptChar_Layermask) || !(bool)hitInfo.collider) ? (position + player.GetLookDir() * 1000f) : hitInfo.point;
                 HitData hitData = new HitData();
-                hitData.m_damage.m_slash = UnityEngine.Random.Range(1f + (.2f *sLevel), 4f + (.4f * sLevel)) * se_monk.hitCount * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_monkChiBlast;
+                P_PsiBolt.m_aoe = VL_GlobalConfigs.GetFloat("vl_svr_monkChiBlastAoe", 4f);
+                hitData.m_damage.m_slash = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_monkChiBlastDamage", 1f) + (.2f *sLevel), 4f + (.4f * sLevel)) * se_monk.hitCount * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_monkChiBlast;
                 hitData.m_damage.m_spirit= UnityEngine.Random.Range((.2f * sLevel), 1 + (.2f * sLevel)) * se_monk.hitCount * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_monkChiBlast;
                 hitData.m_skill = ValheimLegends.DisciplineSkill;
                 hitData.SetAttacker(player);
@@ -185,7 +186,7 @@ namespace ValheimLegends
             else if(QueuedAttack == MonkAttackType.FlyingKick || QueuedAttack == MonkAttackType.FlyingKickStart)
             {
                 float sLevel = player.GetSkills().GetSkillList().FirstOrDefault((Skills.Skill x) => x.m_info == ValheimLegends.DisciplineSkillDef).m_level;
-                float sDamageMultiplier = .5f + (sLevel * .005f) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_monkFlyingKick;
+                float sDamageMultiplier = VL_GlobalConfigs.GetFloat("vl_svr_monkFlyingKickDamage", .5f) + (sLevel * .005f) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_monkFlyingKick;
                 SE_Monk se_monk = (SE_Monk)player.GetSEMan().GetStatusEffect("SE_VL_Monk".GetStableHashCode());
                 //RaycastHit hitInfo = default(RaycastHit);
                 Vector3 lookVec = player.GetLookDir();
@@ -431,7 +432,7 @@ namespace ValheimLegends
                             ValheimLegends.dashCounter = 0;
                             kickDir = new Vector3(player.GetLookDir().x, 0f, player.GetLookDir().z);
                             fkickCount = 0;
-                            fkickCountMax = 18;
+                            fkickCountMax = Mathf.Max(1, Mathf.RoundToInt(VL_GlobalConfigs.GetFloat("vl_svr_monkFlyingKickHitCount", 18f)));
                             kicklist = new List<int>();
                             kicklist.Clear();
                             //Skill gain

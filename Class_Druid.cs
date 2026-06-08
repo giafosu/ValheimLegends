@@ -25,6 +25,7 @@ namespace ValheimLegends
     
         private static int rootCount;
         private static int rootCountTrigger;
+        private static int rootsFired;
 
         public static void Process_Input(Player player, float altitude)
         {
@@ -59,6 +60,7 @@ namespace ValheimLegends
 
                         //Apply effects
                         rootCount = 0;
+                        rootsFired = 0;
                         rootCountTrigger = 32 - Mathf.RoundToInt(.12f * sLevel);
                         Vector3 shiftVec = player.transform.right * 2.5f;
                         if (UnityEngine.Random.Range(0f, 1f) < .5f)
@@ -75,12 +77,17 @@ namespace ValheimLegends
                         P_Root.name = "Root";
                         P_Root.m_respawnItemOnHit = false;
                         P_Root.m_spawnOnHit = null;
-                        P_Root.m_ttl = 35f;
+                        P_Root.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_druidVinesRootDuration", 6f);
                         P_Root.m_gravity = 0f;
                         P_Root.m_rayRadius = .1f;                        
                         Traverse.Create(root: P_Root).Field("m_skill").SetValue(ValheimLegends.ConjurationSkill);
                         P_Root.transform.localRotation = Quaternion.LookRotation(player.GetLookDir());
                         GO_Root.transform.localScale = Vector3.one * 1.5f;
+                        Character rootCharacter = GO_Root.GetComponent<Character>();
+                        if (rootCharacter != null)
+                        {
+                            rootCharacter.SetMaxHealth(VL_GlobalConfigs.GetFloat("vl_svr_druidVinesRootHealth", 1f));
+                        }
 
                         //Skill gain
                         player.RaiseSkill(ValheimLegends.ConjurationSkill, VL_Utility.GetRootSkillGain);
@@ -109,20 +116,21 @@ namespace ValheimLegends
                     float sLevel = player.GetSkills().GetSkillList().FirstOrDefault((Skills.Skill x) => x.m_info == ValheimLegends.ConjurationSkillDef).m_level;
                     //player.Message(MessageHud.MessageType.Center, "root - fire");
                     rootCount = 0;
-                    if (GO_Root != null && GO_Root.transform != null)
+                    if (GO_Root != null && GO_Root.transform != null && rootsFired < Mathf.RoundToInt(VL_GlobalConfigs.GetFloat("vl_svr_druidVinesMaxRoots", 1f)))
                     {
                         RaycastHit hitInfo = default(RaycastHit);
                         //((ZSyncAnimation)typeof(Player).GetField("m_zanim", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Player.m_localPlayer)).SetTrigger("unarmed_attack0");
                         Vector3 position = player.transform.position;
                         Vector3 target = (!Physics.Raycast(player.GetEyePoint(), player.GetLookDir(), out hitInfo, float.PositiveInfinity, Script_Layermask) || !(bool)hitInfo.collider) ? (position + player.GetLookDir() * 1000f) : hitInfo.point;
                         HitData hitData = new HitData();
-                        hitData.m_damage.m_pierce = UnityEngine.Random.Range(10f + (.6f * sLevel), 15 + (1.2f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_druidVines;
+                        hitData.m_damage.m_pierce = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_druidVinesRootDamage", 10f) + (.6f * sLevel), 15 + (1.2f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_druidVines;
                         hitData.m_pushForce = 2f;
                         Vector3 a = Vector3.MoveTowards(GO_Root.transform.position, target, 1f);
                         if (P_Root != null && P_Root.name == "Root")
                         {
                             P_Root.Setup(player, (a - GO_Root.transform.position) * 75f, -1f, hitData, null, null);
                             Traverse.Create(root: P_Root).Field("m_skill").SetValue(ValheimLegends.ConjurationSkill);
+                            rootsFired++;
                         }
                     }
                     GO_Root = null;
@@ -142,12 +150,17 @@ namespace ValheimLegends
                     P_Root.name = "Root";
                     P_Root.m_respawnItemOnHit = false;
                     P_Root.m_spawnOnHit = null;
-                    P_Root.m_ttl = rootCountTrigger + 1;
+                    P_Root.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_druidVinesRootDuration", rootCountTrigger + 1);
                     P_Root.m_gravity = 0f;
                     P_Root.m_rayRadius = .1f;
                     Traverse.Create(root: P_Root).Field("m_skill").SetValue(ValheimLegends.ConjurationSkill);
                     P_Root.transform.localRotation = Quaternion.LookRotation(player.GetLookDir());
                     GO_Root.transform.localScale = Vector3.one * 1.5f;
+                    Character rootCharacter = GO_Root.GetComponent<Character>();
+                    if (rootCharacter != null)
+                    {
+                        rootCharacter.SetMaxHealth(VL_GlobalConfigs.GetFloat("vl_svr_druidVinesRootHealth", 1f));
+                    }
                     //P_Root.Setup(player, Vector3.zero, -1f, null, null);
                 }
             }
@@ -210,7 +223,7 @@ namespace ValheimLegends
                         if (td != null)
                         {
                             //ZLog.Log("td valid: " + td.isActiveAndEnabled + " timeout min " + td.m_timeoutMin + " timeout max " + td.m_timeoutMax);
-                            td.m_timeoutMin = 24f + (.3f *sLevel);
+                            td.m_timeoutMin = VL_GlobalConfigs.GetFloat("vl_svr_druidDefendersDuration", 60f);
                             td.m_timeoutMax = td.m_timeoutMin;
                             td.m_triggerOnAwake = true;
                             td.enabled = true;
@@ -232,14 +245,14 @@ namespace ValheimLegends
                             if (ch != null)
                             {
                                 SE_RootsBuff se_RootsBuff = (SE_RootsBuff)ScriptableObject.CreateInstance(typeof(SE_RootsBuff));
-                                se_RootsBuff.m_ttl = SE_RootsBuff.m_baseTTL;
+                                se_RootsBuff.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_druidDefendersDuration", SE_RootsBuff.m_baseTTL);
                                 se_RootsBuff.damageModifier = .5f + (.015f * sLevel) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_druidDefenders;
                                 se_RootsBuff.staminaRegen = .5f + (.05f * sLevel);
                                 se_RootsBuff.summoner = player;
                                 se_RootsBuff.centerPoint = player.transform.position;
                                 ch.GetSEMan().AddStatusEffect(se_RootsBuff);
 
-                                ch.SetMaxHealth(30f + (6f * sLevel));
+                                ch.SetMaxHealth(VL_GlobalConfigs.GetFloat("vl_svr_druidDefendersHealth", 30f) + (6f * sLevel));
                                 ch.transform.localScale = (.75f + (.005f * sLevel)) * Vector3.one;
                                 ch.m_faction = Character.Faction.Players;
                                 ch.SetTamed(true);
@@ -253,12 +266,12 @@ namespace ValheimLegends
                         if (td2 != null)
                         {
                             //ZLog.Log("td valid: " + td2.isActiveAndEnabled + " timeout min " + td2.m_timeoutMin + " timeout max " + td2.m_timeoutMax);
-                            td2.m_timeoutMin = 24f + (.3f * sLevel);
+                            td2.m_timeoutMin = VL_GlobalConfigs.GetFloat("vl_svr_druidDefendersDuration", 60f);
                             td2.m_timeoutMax = td2.m_timeoutMin;
                             td2.m_triggerOnAwake = true;
                             td2.enabled = true;
                         }
-                        int rootDefenderCount = 2 + Mathf.RoundToInt(.05f * sLevel);
+                        int rootDefenderCount = Mathf.RoundToInt(VL_GlobalConfigs.GetFloat("vl_svr_druidDefendersSummonCount", 2f) + (.05f * sLevel));
                         for (int i = 0; i < rootDefenderCount; i++)
                         {
                             rootVec = player.transform.position + player.transform.up * 4f + (player.GetLookDir() * UnityEngine.Random.Range(-(5f + .1f * sLevel), (5f + .1f * sLevel)) + player.transform.right * UnityEngine.Random.Range(-(5f + .1f * sLevel), (5f + .1f * sLevel)));
@@ -269,8 +282,9 @@ namespace ValheimLegends
                             if (ch2 != null)
                             {
                                 SE_Companion se_companion = (SE_Companion)ScriptableObject.CreateInstance(typeof(SE_Companion));
-                                se_companion.m_ttl = 60f;
-                                se_companion.damageModifier = .05f + (.0075f * sLevel) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_druidDefenders;
+                                se_companion.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_druidDefendersDuration", 60f);
+                                se_companion.damageModifier = VL_GlobalConfigs.GetFloat("vl_svr_druidDefendersDamage", .05f) + (.0075f * sLevel) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_druidDefenders;
+                                se_companion.speedModifier = VL_GlobalConfigs.GetFloat("vl_svr_druidDefendersMovementSpeed", 1.2f);
                                 se_companion.summoner = player;
                                 ch2.GetSEMan().AddStatusEffect(se_companion);
 
@@ -327,9 +341,10 @@ namespace ValheimLegends
 
                         //Lingering effects
                         SE_Regeneration se_regen = (SE_Regeneration)ScriptableObject.CreateInstance(typeof(SE_Regeneration));
-                        se_regen.m_ttl = SE_Regeneration.m_baseTTL;
+                        se_regen.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_druidRegenerationDuration", SE_Regeneration.m_baseTTL);
                         se_regen.m_icon = ZNetScene.instance.GetPrefab("TrophyGreydwarfShaman").GetComponent<ItemDrop>().m_itemData.GetIcon();
-                        se_regen.m_HealAmount = .5f + (.4f * sLevel) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_druidRegen;
+                        se_regen.m_HealAmount = VL_GlobalConfigs.GetFloat("vl_svr_druidRegenerationHealPerTick", .5f) + (.4f * sLevel) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_druidRegen;
+                        se_regen.m_damageInterval = VL_GlobalConfigs.GetFloat("vl_svr_druidRegenerationTickInterval", 2f);
                         se_regen.doOnce = false;
                         se_regen.m_tooltip = $"Regenerating {se_regen.m_HealAmount} hp every second";
 

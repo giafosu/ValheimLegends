@@ -36,7 +36,7 @@ namespace ValheimLegends
             if(surging)
             {
                 float sLevel = m_character.GetSkills().GetSkillList().FirstOrDefault((Skills.Skill x) => x.m_info == ValheimLegends.DisciplineSkillDef).m_level;
-                speed *= 1.2f + (.003f * sLevel);
+                speed *= VL_GlobalConfigs.GetFloat("vl_svr_monkSurgeSpeedBonus", 1.2f) + (.003f * sLevel);
             }
             base.ModifySpeed(baseSpeed, ref speed, character, dir);
         }
@@ -55,7 +55,7 @@ namespace ValheimLegends
             if(surging && m_SurgeTimer <= 0)
             {
                 hitCount--;
-                m_SurgeTimer = m_SurgeInterval;
+                m_SurgeTimer = m_SurgeInterval * VL_GlobalConfigs.GetFloat("vl_svr_monkSurgeDuration", 1f);
                 float sLevel = m_character.GetSkills().GetSkillList().FirstOrDefault((Skills.Skill x) => x.m_info == ValheimLegends.DisciplineSkillDef).m_level;
                 m_character.Heal(.2f * sLevel * VL_GlobalConfigs.c_monkSurge);
                 m_character.AddStamina(.4f * sLevel * VL_GlobalConfigs.c_monkSurge);

@@ -52,7 +52,7 @@ namespace ValheimLegends
                         int discLevel = (int)(player.GetSkills().GetSkillList().FirstOrDefault((Skills.Skill x) => x.m_info == ValheimLegends.DisciplineSkillDef).m_level);
                         SE_PowerShot se_powershot = (SE_PowerShot)ScriptableObject.CreateInstance(typeof(SE_PowerShot));
                         se_powershot.m_ttl = SE_PowerShot.m_baseTTL + Mathf.RoundToInt(powershot_damagebonus_scaling * discLevel);
-                        se_powershot.damageBonus = powershot_damagebonus_base + (powershot_damagebonus_scaling * discLevel) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_rangerPowerShot;
+                        se_powershot.damageBonus = VL_GlobalConfigs.GetFloat("vl_svr_rangerPowerShotDamageBonus", powershot_damagebonus_base) + (powershot_damagebonus_scaling * discLevel) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_rangerPowerShot;
                         se_powershot.hitCount = Mathf.RoundToInt(powershot_charges_base + powershot_charges_scaling * discLevel);
                         se_powershot.m_tooltip = $"Increases damage of next {se_powershot.hitCount} projectiles by {(int)((se_powershot.damageBonus - 1f) * 100f)}%";
                         //Apply effects
@@ -103,14 +103,16 @@ namespace ValheimLegends
                         //Lingering effects
 
                         //Apply effects
-                        pVec = player.transform.position + player.transform.forward * 4f;
-                        
+                        int wolfCount = Mathf.Max(1, Mathf.RoundToInt(VL_GlobalConfigs.GetFloat("vl_svr_rangerShadowWolfCount", 1f)));
                         GameObject prefab = ZNetScene.instance.GetPrefab("VL_ShadowWolf"); //ZNetScene.instance.GetPrefab("VL_RangerWolf");
                         //prefab.AddComponent<CharacterTimedDestruction>();
                         prefab.GetComponent<CharacterTimedDestruction>().m_timeoutMin = 600f;
                         prefab.GetComponent<CharacterTimedDestruction>().m_timeoutMin = 600f;
                         //prefab.GetComponent<Character>().SetMaxHealth();
                         //prefab.GetComponent<Character>().m_swimSpeed = 2f;
+                        for (int i = 0; i < wolfCount; i++)
+                        {
+                        pVec = player.transform.position + player.transform.forward * 4f + player.transform.right * (i - ((wolfCount - 1f) / 2f)) * 2f;
                         GO_Wolf = UnityEngine.Object.Instantiate(prefab, pVec, Quaternion.identity);
                         Character ch = GO_Wolf.GetComponent<Character>();
                         ch.m_name = "Shadow Wolf";
@@ -120,7 +122,7 @@ namespace ValheimLegends
                         {
                             ch.m_faction = Character.Faction.Players;
                             ch.SetTamed(true);
-                            ch.SetMaxHealth(25 + (9 * sLevel));
+                            ch.SetMaxHealth(VL_GlobalConfigs.GetFloat("vl_svr_rangerShadowWolfHealth", 25f) + (9 * sLevel));
                             ch.transform.localScale = (0.5f + (.015f * sLevel)) * Vector3.one;                            
                             ch.m_swimSpeed *= 2f;
                             CharacterTimedDestruction td = GO_Wolf.GetComponent<CharacterTimedDestruction>();
@@ -128,14 +130,14 @@ namespace ValheimLegends
                             {
                                 //ZLog.Log("td valid: " + td2.isActiveAndEnabled + " timeout min " + td2.m_timeoutMin + " timeout max " + td2.m_timeoutMax);
                                 //td.m_triggerOnAwake = true;
-                                td.m_timeoutMin = 600f;
+                                td.m_timeoutMin = VL_GlobalConfigs.GetFloat("vl_svr_rangerShadowWolfSummonDuration", 600f);
                                 td.m_timeoutMax = td.m_timeoutMin;
                                 td.Trigger();
                             }
 
                             SE_Companion se_companion = (SE_Companion)ScriptableObject.CreateInstance(typeof(SE_Companion));
-                            se_companion.m_ttl = SE_Companion.m_baseTTL;
-                            se_companion.damageModifier = (.05f + (.01f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_rangerShadowWolf;
+                            se_companion.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_rangerShadowWolfSummonDuration", SE_Companion.m_baseTTL);
+                            se_companion.damageModifier = (VL_GlobalConfigs.GetFloat("vl_svr_rangerShadowWolfDamage", .05f) + (.01f * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_rangerShadowWolf;
                             se_companion.healthRegen = 1f + (.1f * sLevel);
                             se_companion.speedModifier = 1.2f;
                             se_companion.summoner = player;
@@ -153,6 +155,7 @@ namespace ValheimLegends
                             //}
                             ch.GetSEMan().AddStatusEffect(se_companion);
                             //apply wolf buff, buff prevents loot drops, makes wolf not suck
+                        }
                         }
 
                         //Skill gain
@@ -193,8 +196,8 @@ namespace ValheimLegends
 
                         //Lingering effects
                         SE_ShadowStalk se_shadowstalk = (SE_ShadowStalk)ScriptableObject.CreateInstance(typeof(SE_ShadowStalk));
-                        se_shadowstalk.m_ttl = SE_ShadowStalk.m_baseTTL * (1f + (.02f * sLevel));
-                        se_shadowstalk.speedAmount = 1.5f + (.01f * sLevel) * VL_GlobalConfigs.c_rangerShadowStalk;
+                        se_shadowstalk.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_rangerShadowStalkDuration", SE_ShadowStalk.m_baseTTL) * (1f + (.02f * sLevel));
+                        se_shadowstalk.speedAmount = VL_GlobalConfigs.GetFloat("vl_svr_rangerShadowStalkMovementSpeed", 1.5f) + (.01f * sLevel) * VL_GlobalConfigs.c_rangerShadowStalk;
                         se_shadowstalk.speedDuration = 3f + (.03f * sLevel);
 
                         //Apply effects
@@ -202,7 +205,7 @@ namespace ValheimLegends
 
                         List<Character> allCharacters = new List<Character>();
                         allCharacters.Clear();
-                        Character.GetCharactersInRange(player.GetCenterPoint(), 500f, allCharacters);
+                        Character.GetCharactersInRange(player.GetCenterPoint(), 500f * VL_GlobalConfigs.GetFloat("vl_svr_rangerShadowStalkStealthBonus", 1f), allCharacters);
                         foreach (Character ch in allCharacters)
                         {
                             if (ch.GetBaseAI() != null && ch.GetBaseAI() is MonsterAI && ch.GetBaseAI().IsEnemy(player))

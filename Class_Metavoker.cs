@@ -102,7 +102,7 @@ namespace ValheimLegends
 
                             Traverse.Create(root: ch).Field(name: "m_pushForce").SetValue(vel);
                             HitData hitData = new HitData();
-                            hitData.m_damage.m_damage = distanceFromPlayer * UnityEngine.Random.Range(.75f, 1.25f) * (1f + (.02f * sLevel)) * VL_GlobalConfigs.c_metavokerBonusForceWave;
+                            hitData.m_damage.m_damage = distanceFromPlayer * UnityEngine.Random.Range(.75f, 1.25f) * (1f + (.02f * sLevel)) * VL_GlobalConfigs.c_metavokerBonusForceWave * VL_GlobalConfigs.GetFloat("vl_svr_metavokerForceWaveDamage", 1f);
                             hitData.m_point = ch.GetEyePoint();
                             hitData.m_dir = direction;
                             hitData.m_skill = ValheimLegends.EvocationSkill;
@@ -171,7 +171,7 @@ namespace ValheimLegends
                         }
                         if (flag)
                         {
-                            player.UseStamina(.6f * VL_GlobalConfigs.c_metavokerBonusSafeFallCost);
+                            player.UseStamina(VL_GlobalConfigs.GetFloat("vl_svr_metavokerSafeFallStaminaCostPerSecond", .6f) * VL_GlobalConfigs.c_metavokerBonusSafeFallCost);
                             //ZSyncAnimation zanim = Traverse.Create(root: player).Field(name: "m_zanim").GetValue<ZSyncAnimation>();
                             //Animator anim = Traverse.Create(root: player).Field(name: "m_animator").GetValue<Animator>();
                             RaycastHit hitInfo = default(RaycastHit);
@@ -395,13 +395,19 @@ namespace ValheimLegends
                         List<Character> allCharacters = new List<Character>();
                         foreach(Character chr in Character.GetAllCharacters())
                         {
-                            if (!chr.IsBoss())
+                            if (!chr.IsBoss() || VL_GlobalConfigs.GetFloat("vl_svr_metavokerReplicaCopyBossAllowed", 0f) != 0f)
                             {
                                 allCharacters.Add(chr);
                             }
                         }
+                        int replicaLimit = Mathf.RoundToInt(VL_GlobalConfigs.GetFloat("vl_svr_metavokerReplicaSummonCountLimit", 0f));
+                        int replicaCount = 0;
                         for(int i = 0; i < allCharacters.Count; i++)
                         {
+                            if (replicaLimit > 0 && replicaCount >= replicaLimit)
+                            {
+                                break;
+                            }
                             Character ch = allCharacters[i];
                             if ((BaseAI.IsEnemy(player, ch) && (ch.transform.position - player.transform.position).magnitude <= 18f + (.05f * sLevel)))
                             {
@@ -413,8 +419,8 @@ namespace ValheimLegends
                                     {
                                         original.AddComponent<CharacterTimedDestruction>();
                                     }
-                                    original.GetComponent<CharacterTimedDestruction>().m_timeoutMin = 8f + (.2f * sLevel);
-                                    original.GetComponent<CharacterTimedDestruction>().m_timeoutMax = 8f + (.2f * sLevel); 
+                                    original.GetComponent<CharacterTimedDestruction>().m_timeoutMin = VL_GlobalConfigs.GetFloat("vl_svr_metavokerReplicaSummonDuration", 8f) + (.2f * sLevel);
+                                    original.GetComponent<CharacterTimedDestruction>().m_timeoutMax = VL_GlobalConfigs.GetFloat("vl_svr_metavokerReplicaSummonDuration", 8f) + (.2f * sLevel);
                                     Vector3 rootVec = ch.transform.position;
                                     rootVec.x += (5f * UnityEngine.Random.Range(-1f, 1f));
                                     GameObject replica = UnityEngine.Object.Instantiate(original, rootVec, Quaternion.Inverse(ch.transform.rotation));
@@ -422,16 +428,16 @@ namespace ValheimLegends
                                     if (td != null)
                                     {
                                         //ZLog.Log("td valid: " + td.isActiveAndEnabled + " timeout min " + td.m_timeoutMin + " timeout max " + td.m_timeoutMax);                                      
-                                        td.m_timeoutMin = 8f + (.2f * sLevel);
+                                        td.m_timeoutMin = VL_GlobalConfigs.GetFloat("vl_svr_metavokerReplicaSummonDuration", 8f) + (.2f * sLevel);
                                         td.m_timeoutMax = td.m_timeoutMin;
                                         td.Trigger();
                                     }
                                     Character repCh = replica.GetComponent<Character>();
-                                    repCh.SetMaxHealth(1f + sLevel);
+                                    repCh.SetMaxHealth(VL_GlobalConfigs.GetFloat("vl_svr_metavokerReplicaSummonHealth", 1f) + sLevel);
                                     repCh.transform.localScale = (0.8f) * Vector3.one;
                                     SE_Companion se_companion = (SE_Companion)ScriptableObject.CreateInstance(typeof(SE_Companion));
-                                    se_companion.m_ttl = 8f + (.2f * sLevel);
-                                    se_companion.damageModifier = .05f + (.0075f * sLevel) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_metavokerReplica;
+                                    se_companion.m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_metavokerReplicaSummonDuration", 8f) + (.2f * sLevel);
+                                    se_companion.damageModifier = VL_GlobalConfigs.GetFloat("vl_svr_metavokerReplicaSummonBaseDamage", .05f) + (.0075f * sLevel) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_metavokerReplica;
                                     se_companion.summoner = player;
                                     repCh.GetSEMan().AddStatusEffect(se_companion);
                                     repCh.m_faction = Character.Faction.Players;
@@ -443,6 +449,7 @@ namespace ValheimLegends
                                     repCh.name = "VL_" + repCh.name;
                                     repCh.m_name = "(" + repCh.m_name + ")";
                                     UnityEngine.Object.Instantiate(ZNetScene.instance.GetPrefab("fx_VL_ReplicaCreate"), repCh.transform.position + repCh.transform.up * .2f, Quaternion.identity);
+                                    replicaCount++;
                                 }
                                 else
                                 {
@@ -504,8 +511,8 @@ namespace ValheimLegends
                     RaycastHit hitInfo = default(RaycastHit);
                     Vector3 position = player.transform.position;
                     Vector3 target = (!Physics.Raycast(player.GetEyePoint(), player.GetLookDir(), out hitInfo, float.PositiveInfinity, Light_Layermask) || !(bool)hitInfo.collider) ? (position + player.GetLookDir() * 1000f) : hitInfo.point;
-                    hitData.m_damage.m_lightning = UnityEngine.Random.Range(5f + (.3f * sLevel), 10f + (.6f*sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_meteavokerLight;
-                    hitData.m_damage.m_pierce = UnityEngine.Random.Range(5f + (.3f * sLevel), 10f + (.6f*sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_meteavokerLight;
+                    hitData.m_damage.m_lightning = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_metavokerLightProjectileDamage", 5f) + (.3f * sLevel), 10f + (.6f*sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_meteavokerLight;
+                    hitData.m_damage.m_pierce = UnityEngine.Random.Range(VL_GlobalConfigs.GetFloat("vl_svr_metavokerLightProjectileDamage", 5f) + (.3f * sLevel), 10f + (.6f*sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_meteavokerLight;
                     hitData.m_pushForce = (100f + 2*sLevel) * VL_GlobalConfigs.c_meteavokerLight;
                     hitData.SetAttacker(player);
                     Vector3 a = Vector3.MoveTowards(GO_LL.transform.position, target, 1f);

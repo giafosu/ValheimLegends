@@ -25,7 +25,7 @@ namespace ValheimLegends
             m_icon = AbilityIcon;
             m_tooltip = "Valkyrie";
             m_name = "Valkyrie";
-            m_ttl = m_baseTTL;
+            m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_valkyrieChargeDurationSeconds", m_baseTTL);
         }
 
         public override void ModifySpeed(float baseSpeed, ref float speed, Character character, Vector3 dir)

@@ -35,7 +35,7 @@ namespace ValheimLegends
                 doOnce = false;
                 //ZLog.Log("setting up shell, level is " + m_character.GetLevel());
                 float sLevel = m_character.GetSkills().GetTotalSkill() / (float)m_character.GetSkills().GetSkillList().Count;
-                m_ttl = m_baseTTL + (.3f * sLevel);
+                m_ttl = VL_GlobalConfigs.GetFloat("vl_svr_shamanShellDuration", m_baseTTL) + (.3f * sLevel);
                 spiritDamageOffset = (Class_Shaman.shell_spiritdamage_base + (Class_Shaman.shell_spiritdamage_scaling * sLevel)) * VL_GlobalConfigs.g_DamageModifer * VL_GlobalConfigs.c_shamanShell;
                 resistModifier = (Class_Shaman.shell_resistModifier_base - (Class_Shaman.shell_resistModifier_negscaling * sLevel)) * VL_GlobalConfigs.c_shamanShell;
                 m_tooltip = $"Reduces elemental damage taken by {(int)((1f - resistModifier) * 100f)}%, while adding {(int)(spiritDamageOffset)}% Spirit damage";
